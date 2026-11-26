@@ -67,6 +67,12 @@ jobs:
       - name: Build distribution package
         run: bun run dist
 
+      - name: Repack macOS DMG with unpacked app
+        if: runner.os == 'macOS'
+        run: |
+          command -v zstd >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install zstd
+          bash scripts/repack_macos_dmg.sh
+
       - name: Package Linux formats (deb, rpm, AppImage)
         if: runner.os == 'Linux'
         run: bash scripts/package_linux.sh ${{ matrix.target }}

@@ -187,6 +187,10 @@ jobs:
           # APPLE_API_KEY_PATH was written to GITHUB_ENV by the .p8 step.
           export ELECTROBUN_APPLEAPIKEYPATH="$APPLE_API_KEY_PATH"
           bun run dist
+      - name: Repack DMG with unpacked app
+        run: |
+          command -v zstd >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install zstd
+          bash scripts/repack_macos_dmg.sh
       - name: Verify signature, notarization and staple
         run: |
           shopt -s nullglob
@@ -206,7 +210,17 @@ jobs:
             exit 1
           fi
           status=0
+          if [ ! -f "${apps[0]}/Contents/MacOS/bun" ]; then
+            echo "::error::DMG app is missing Contents/MacOS/bun (expected unpacked app, not self-extractor)"
+            status=1
+          fi
+          nested=("${apps[0]}"/Contents/Resources/*.tar.zst)
+          if [ "${#nested[@]}" -ne 0 ]; then
+            echo "::error::DMG app still contains a nested .tar.zst self-extractor archive"
+            status=1
+          fi
           codesign --verify --deep --strict --verbose=2 "${apps[0]}" || status=1
+          spctl -a -vv -t exec "${apps[0]}" || status=1
           hdiutil detach "$mnt" || true
           spctl -a -vv -t install "$dmg" || status=1
           xcrun stapler validate "$dmg" || status=1
