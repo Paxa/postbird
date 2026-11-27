@@ -55,6 +55,7 @@ function executeShimQuery(config, options, valuesOrCallback, callback, label) {
   const sql = typeof options === 'string' ? options : (options && options.text ? options.text : options);
   const queryOptions = {
     ...(typeof options === 'object' && options?.rowMode ? { rowMode: options.rowMode } : {}),
+    ...(typeof options === 'object' && options?.preserveJsonNull ? { preserveJsonNull: true } : {}),
     ...(values.length > 0 ? { values } : {}),
   };
 

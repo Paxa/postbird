@@ -65,8 +65,13 @@ export async function executeQuery(sql: string, config?: any, queryOptions?: any
   const pool = getPool(config);
   const start = performance.now();
   try {
-    const queryArg = (queryOptions && queryOptions.rowMode === "array")
-      ? { text: sql, rowMode: "array" }
+    const hasOpts = Boolean(queryOptions && (queryOptions.rowMode === "array" || queryOptions.preserveJsonNull));
+    const queryArg = hasOpts
+      ? {
+          text: sql,
+          ...(queryOptions.rowMode === "array" ? { rowMode: "array" } : {}),
+          ...(queryOptions.preserveJsonNull ? { preserveJsonNull: true } : {}),
+        }
       : sql;
     const values = Array.isArray(queryOptions?.values) ? queryOptions.values : [];
     const res = values.length > 0 ? await pool.query(queryArg, values) : await pool.query(queryArg);

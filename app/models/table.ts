@@ -481,7 +481,7 @@ class Table extends ModelBase {
 
     var sql = `SELECT ${selectColumns.join(', ')} FROM ${this.sqlTable()} ${condition} ${orderSql} LIMIT ${limit} OFFSET ${offset}`;
 
-    return this.q(sql).then(async data => {
+    return (this.connection().queryWithOptions(sql, { preserveJsonNull: true }) as Promise<any>).then(async (data: any) => {
       if (data) {
         data.limit = limit;
         data.offset = offset;
@@ -528,7 +528,7 @@ class Table extends ModelBase {
 
   async getRowsSimple (column, value) {
     var sql = pgEscape(`SELECT * FROM ${this.sqlTable()} WHERE "${column}" = %L`, value == null ? "" : String(value));
-    var data = await this.q(sql);
+    var data: any = await this.connection().queryWithOptions(sql, { preserveJsonNull: true });
 
     //console.log(JSON.stringify(data.fields, null, 2));
 

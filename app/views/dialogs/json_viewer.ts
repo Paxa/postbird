@@ -2,6 +2,8 @@ require("./base");
 var dom: typeof import("../../../lib/dom") = require("../../../lib/dom");
 var stopEvent = dom.stopEvent;
 
+var { isJsonNull } = require("../../../lib/json_null");
+
 interface JsonViewerParams {
   title?: string;
   dialogClass?: string;
@@ -57,7 +59,7 @@ class JsonViewer extends DialogBase {
   }
 
   parseInitialValue(raw: any): any {
-    if (raw === null || raw === undefined) {
+    if (raw === null || raw === undefined || isJsonNull(raw)) {
       return null;
     }
     if (typeof raw === "object") {

@@ -2,9 +2,15 @@
  * Postbird CSV utilities for escaping, formatting, and serializing query results.
  */
 
+import { isJsonNull, unwrapJsonNullDeep } from './json_null';
+
 export function escapeCsv(val: any): string {
   if (val === null || val === undefined) return '';
-  const str = (val && typeof val.toISOString === 'function') ? val.toISOString() : String(val);
+  if (isJsonNull(val)) return 'null';
+  const normalized = Array.isArray(val) ? unwrapJsonNullDeep(val) : val;
+  const str = (normalized && typeof normalized.toISOString === 'function')
+    ? normalized.toISOString()
+    : (Array.isArray(normalized) ? JSON.stringify(normalized) : String(normalized));
   if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

@@ -1609,7 +1609,7 @@ DELETE FROM ...;
       }
     });
 
-    this.handler.connection.queryWithOptions(sql, {rowMode: 'array'}, (data, error) => {
+    this.handler.connection.queryWithOptions(sql, {rowMode: 'array', preserveJsonNull: true}, (data, error) => {
       this.toggleButtonText();
       App.stopLoading();
       if (error) {

@@ -1,10 +1,13 @@
 var strftime = require('../lib/strftime').default || require('../lib/strftime');
 
 var moment = require('moment');
+var { isJsonNull } = require('../lib/json_null');
 
 interface ViewCellHelpers {
   TIMESTAMPTZ_OID: number
   TIMESTAMP_OID: number
+  JSON_OID: number
+  JSONB_OID: number
   formatCellFromSelect: (value: any, field: any) => string
   formatCell: (value: any, format: string, dataType: string) => string
   relatedRowsIcon: (rel: any, columnName: string, value: string) => string
@@ -48,6 +51,8 @@ var helpers = (global as any).ViewCellHelpers = {
 
   TIMESTAMPTZ_OID: 1184,
   TIMESTAMP_OID: 1114,
+  JSON_OID: 114,
+  JSONB_OID: 3802,
   TRUNCATE_LONG_TEXT: DEFAULT_TRUNCATE_LIMIT,
 
   getTruncateLimit: getTruncateLimit,
@@ -60,6 +65,12 @@ var helpers = (global as any).ViewCellHelpers = {
     if (field.dataTypeID == this.TIMESTAMPTZ_OID) {
       format = 'timestamptz';
     }
+    if (field.dataTypeID == this.JSON_OID) {
+      format = 'json';
+    }
+    if (field.dataTypeID == this.JSONB_OID) {
+      format = 'jsonb';
+    }
 
     return this.formatCell(value, format, field.data_type);
   },
@@ -67,6 +78,9 @@ var helpers = (global as any).ViewCellHelpers = {
   formatCell: function (value, format, dataType) {
     if (value === null) {
       return '<i class="null">NULL</i>';
+    }
+    if (isJsonNull(value)) {
+      return this.formatJson(value);
     }
 
     var formated = value;
@@ -168,6 +182,13 @@ var helpers = (global as any).ViewCellHelpers = {
   formatJson: function (value) {
     if (value === null || value === undefined) {
       return '<i class="null">NULL</i>';
+    }
+
+    if (isJsonNull(value)) {
+      return `<span class="cell-json-wrapper">` +
+        `<a class="cell-json-badge" title="Click to view/edit JSON">JSON</a>` +
+        `<span class="text json-preview json-null" title="JSON null value (not SQL NULL)">null</span>` +
+        `</span>`;
     }
 
     var parsed = null;

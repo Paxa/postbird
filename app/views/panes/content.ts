@@ -1,5 +1,6 @@
 var Client = require('../../../lib/sql_client').Client;
 var pgEscape = require('pg-escape');
+var { isJsonNull, unwrapJsonNullDeep } = require('../../../lib/json_null');
 var electronRemote = require('@electron/remote');
 var dom: typeof import('../../../lib/dom') = require('../../../lib/dom');
 var formatUtil: typeof import('../../../lib/format_util') = require('../../../lib/format_util');
@@ -754,10 +755,11 @@ class Content extends PaneBase {
     } else if (typesWithoutQuotes.includes(colType)) {
       return value;
     } else if (colType == 'json' || colType == 'jsonb') {
+      const jsonText = isJsonNull(value) ? 'null' : JSON.stringify(value);
       if (insideArray) {
-        return `'${pgEscape.string(JSON.stringify(value))}'::${colType}`;
+        return `'${pgEscape.string(jsonText)}'::${colType}`;
       } else {
-        return `'${pgEscape.string(JSON.stringify(value))}'`;
+        return `'${pgEscape.string(jsonText)}'`;
       }
     } else {
       if (typeof value == 'string') {
@@ -817,7 +819,7 @@ class Content extends PaneBase {
     }
 
     var dialog = new Dialog.EditValue(this.handler, {
-      value: value,
+      value: unwrapJsonNullDeep(value),
       fieldName: fieldName,
       fieldType: fieldType,
       onSave: async (value, isNull) => {

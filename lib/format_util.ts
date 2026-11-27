@@ -3,6 +3,8 @@
  * Helpers for converting database rows and query results to JSON, Markdown, and SQL IN clauses.
  */
 
+import { isJsonNull, unwrapJsonNullDeep } from './json_null';
+
 export interface FieldLike {
   name: string;
   data_type?: string;
@@ -29,12 +31,12 @@ export function rowToObject(fields: (string | FieldLike)[], row: any[] | Record<
     colNames.forEach(col => {
       const idx = allNames.indexOf(col);
       if (idx !== -1 && idx < row.length) {
-        obj[col] = row[idx];
+        obj[col] = unwrapJsonNullDeep(row[idx]);
       }
     });
   } else if (typeof row === 'object') {
     colNames.forEach(col => {
-      obj[col] = row[col];
+      obj[col] = unwrapJsonNullDeep(row[col]);
     });
   }
 
@@ -56,11 +58,14 @@ export function formatCellText(val: any): string {
   if (val === null || val === undefined) {
     return 'NULL';
   }
+  if (isJsonNull(val)) {
+    return 'null';
+  }
   if (typeof val === 'object') {
     if (val instanceof Date || typeof val.toISOString === 'function') {
       return val.toISOString();
     }
-    return JSON.stringify(val);
+    return JSON.stringify(unwrapJsonNullDeep(val));
   }
   return String(val);
 }
@@ -109,7 +114,7 @@ export function columnToInClause(values: any[], options: { withParentheses?: boo
 
   for (const v of values) {
     if (v === null || v === undefined) continue;
-    const key = typeof v + ':' + String(v);
+    const key = isJsonNull(v) ? 'json_null' : (typeof v + ':' + String(v));
     if (!seen.has(key)) {
       seen.add(key);
       uniqueVals.push(v);
@@ -121,6 +126,9 @@ export function columnToInClause(values: any[], options: { withParentheses?: boo
   }
 
   const formattedItems = uniqueVals.map(val => {
+    if (isJsonNull(val)) {
+      return `'null'`;
+    }
     if (typeof val === 'number') {
       return String(val);
     }

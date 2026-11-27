@@ -1,5 +1,8 @@
 import { SQL } from "bun";
 import { EventEmitter } from "events";
+import { JSON_NULL_SENTINEL, isJsonNull } from "./json_null";
+
+export { JSON_NULL_SENTINEL, isJsonNull };
 
 export function escapeIdentifier(str: string): string {
   return '"' + (str || "").replace(/"/g, '""') + '"';
@@ -95,7 +98,142 @@ function normalizeConfig(config: any): any {
   return opts;
 }
 
-function formatResult(raw: any, rowMode?: string): any {
+function parsePgJsonText(str: string): any {
+  const trimmed = str.trim();
+  if (trimmed === "null") {
+    return JSON_NULL_SENTINEL;
+  }
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return str;
+  }
+}
+
+export function parsePgArray(str: string, elemParser?: (val: string) => any): any[] {
+  if (!str) return [];
+  // Strip optional PostgreSQL dimension prefix like [1:2]={...}
+  let idx = str.indexOf("{");
+  if (idx === -1) return [];
+
+  const parseLevel = (): any[] => {
+    const out: any[] = [];
+    idx++; // skip '{'
+    while (idx < str.length) {
+      const ch = str[idx];
+      if (ch === "}") {
+        idx++;
+        return out;
+      }
+      if (ch === ",") {
+        idx++;
+        continue;
+      }
+      if (ch === "{") {
+        out.push(parseLevel());
+        continue;
+      }
+      if (ch === '"') {
+        idx++; // skip opening '"'
+        let val = "";
+        while (idx < str.length) {
+          const c = str[idx];
+          if (c === "\\" && idx + 1 < str.length) {
+            val += str[idx + 1];
+            idx += 2;
+          } else if (c === '"') {
+            idx++; // skip closing '"'
+            break;
+          } else {
+            val += c;
+            idx++;
+          }
+        }
+        out.push(elemParser ? elemParser(val) : val);
+      } else {
+        let start = idx;
+        while (idx < str.length && str[idx] !== "," && str[idx] !== "}") {
+          idx++;
+        }
+        const token = str.slice(start, idx);
+        if (token === "NULL") {
+          out.push(null);
+        } else {
+          out.push(elemParser ? elemParser(token) : token);
+        }
+      }
+    }
+    return out;
+  };
+
+  return parseLevel();
+}
+
+const ARRAY_OID_ELEMENT_MAP: Record<number, number> = {
+  199: 114,   // json[] -> json
+  1000: 16,   // bool[] -> bool
+  1003: 19,   // name[] -> name
+  1005: 21,   // int2[] -> int2
+  1007: 23,   // int4[] -> int4
+  1009: 25,   // text[] -> text
+  1014: 1042, // bpchar[] -> bpchar
+  1015: 1043, // varchar[] -> varchar
+  1016: 20,   // int8[] -> int8
+  1021: 700,  // float4[] -> float4
+  1022: 701,  // float8[] -> float8
+  1028: 26,   // oid[] -> oid
+  1115: 1114, // timestamp[] -> timestamp
+  1182: 1082, // date[] -> date
+  1185: 1184, // timestamptz[] -> timestamptz
+  1231: 1700, // numeric[] -> numeric
+  2951: 2950, // uuid[] -> uuid
+  3807: 3802, // jsonb[] -> jsonb
+};
+
+function decodePgTextScalar(str: string, oid: number): any {
+  if (typeParsers.has(oid)) {
+    return typeParsers.get(oid)!(str);
+  }
+  switch (oid) {
+    case 16: // bool
+      return str === "t" || str === "true";
+    case 21: // int2
+    case 23: // int4
+    case 26: // oid
+      return parseInt(str, 10);
+    case 700: // float4
+    case 701: // float8
+      return parseFloat(str);
+    case 17: // bytea
+      if (str.startsWith("\\x")) {
+        return Buffer.from(str.slice(2), "hex");
+      }
+      return Buffer.from(str, "utf8");
+    case 1082: // date
+    case 1114: // timestamp
+    case 1184: // timestamptz
+      return new Date(str);
+    case 114:  // json
+    case 3802: // jsonb
+      return parsePgJsonText(str);
+    default:
+      return str;
+  }
+}
+
+export function decodeRawPgValue(rawVal: Uint8Array | Buffer | string | null | undefined, oid: number): any {
+  if (rawVal === null || rawVal === undefined) {
+    return null;
+  }
+  const str = typeof rawVal === "string" ? rawVal : Buffer.from(rawVal).toString("utf8");
+  const elemOid = ARRAY_OID_ELEMENT_MAP[oid];
+  if (elemOid !== undefined) {
+    return parsePgArray(str, (elem) => decodePgTextScalar(elem, elemOid));
+  }
+  return decodePgTextScalar(str, oid);
+}
+
+function formatResult(raw: any, rowMode?: string, isRaw = false): any {
   let target = raw;
   if (!raw?.columns && Array.isArray(raw) && raw.length > 0 && raw[0]?.columns !== undefined) {
     // Multi-statement query: pick the last statement result
@@ -130,7 +268,21 @@ function formatResult(raw: any, rowMode?: string): any {
   if (Array.isArray(target)) {
     for (let r = 0; r < target.length; r++) {
       const row = target[r];
-      if (rowMode === "array") {
+      if (isRaw && Array.isArray(row)) {
+        if (rowMode === "array") {
+          const rowArr: any[] = [];
+          for (let c = 0; c < columns.length; c++) {
+            rowArr.push(decodeRawPgValue(row[c], columns[c].type));
+          }
+          rows.push(rowArr);
+        } else {
+          const rowObj: Record<string, any> = {};
+          for (let c = 0; c < columns.length; c++) {
+            rowObj[columns[c].name] = decodeRawPgValue(row[c], columns[c].type);
+          }
+          rows.push(rowObj);
+        }
+      } else if (rowMode === "array") {
         if (Array.isArray(row)) {
           const rowArr = [...row];
           for (let c = 0; c < columns.length; c++) {
@@ -238,6 +390,7 @@ export class Client extends EventEmitter {
 
     let sqlStr = typeof options === "string" ? options : (options && options.text ? options.text : String(options));
     const rowMode = typeof options === "object" ? options?.rowMode : undefined;
+    const useRaw = Boolean(typeof options === "object" && options?.preserveJsonNull && (!values || values.length === 0));
 
     if (!this._sql) {
       await this.connect();
@@ -245,6 +398,9 @@ export class Client extends EventEmitter {
 
     const queryPromise = (async () => {
       let q = (values && values.length > 0) ? this._sql.unsafe(sqlStr, values) : this._sql.unsafe(sqlStr);
+      if (useRaw && typeof q.raw === "function") {
+        q = q.raw();
+      }
       this.activeQuery = q;
 
       let timeoutTimer: any = null;
@@ -258,7 +414,7 @@ export class Client extends EventEmitter {
         const rawRes = await q;
         if (timeoutTimer) clearTimeout(timeoutTimer);
         this.activeQuery = null;
-        return formatResult(rawRes, rowMode);
+        return formatResult(rawRes, rowMode, useRaw);
       } catch (err: any) {
         if (timeoutTimer) clearTimeout(timeoutTimer);
         this.activeQuery = null;
@@ -337,11 +493,15 @@ export class Pool extends EventEmitter {
 
     let sqlStr = typeof options === "string" ? options : (options && options.text ? options.text : String(options));
     const rowMode = typeof options === "object" ? options?.rowMode : undefined;
+    const useRaw = Boolean(typeof options === "object" && options?.preserveJsonNull && (!values || values.length === 0));
 
     await this._ensureConnected();
 
     const queryPromise = (async () => {
       let q = (values && values.length > 0) ? this._sql.unsafe(sqlStr, values) : this._sql.unsafe(sqlStr);
+      if (useRaw && typeof q.raw === "function") {
+        q = q.raw();
+      }
       this.activeQuery = q;
       if (this._clients[0]) {
         this._clients[0].activeQuery = q;
@@ -359,7 +519,7 @@ export class Pool extends EventEmitter {
         if (timeoutTimer) clearTimeout(timeoutTimer);
         this.activeQuery = null;
         if (this._clients[0]) this._clients[0].activeQuery = null;
-        return formatResult(rawRes, rowMode);
+        return formatResult(rawRes, rowMode, useRaw);
       } catch (err: any) {
         if (timeoutTimer) clearTimeout(timeoutTimer);
         this.activeQuery = null;
