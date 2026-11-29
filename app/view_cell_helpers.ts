@@ -142,7 +142,7 @@ var helpers = (global as any).ViewCellHelpers = {
         wrapTextSpan = true;
         break;
       case 'interval':
-        formated = `${value.toPostgres()}`
+        formated = typeof value.toPostgres === 'function' ? `${value.toPostgres()}` : `${value}`;
         break;
     }
 

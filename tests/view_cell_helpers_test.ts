@@ -46,4 +46,29 @@ describe('ViewCellHelpers', () => {
       assert(formatted.includes('{ 2 keys }'), 'Should parse and show key count');
     });
   });
+
+  describe('interval formatting (#178)', () => {
+    it('formats string interval values returned by Bun SQL', () => {
+      const formatted = ViewCellHelpers.formatCell('1 year 2 mons 3 days 04:05:06.789', 'interval', 'interval');
+      assert.strictEqual(formatted, '1 year 2 mons 3 days 04:05:06.789');
+    });
+
+    it('formats interval values via formatCellFromSelect', () => {
+      const field = { name: '?column?', dataTypeID: 1186, udt_name: 'interval', format: 'text' };
+      const formatted = ViewCellHelpers.formatCellFromSelect('00:00:01.234567', field);
+      assert.strictEqual(formatted, '00:00:01.234567');
+    });
+
+    it('still supports legacy interval objects with toPostgres()', () => {
+      const legacyInterval = { toPostgres: () => '2 hours 30 mins' };
+      const formatted = ViewCellHelpers.formatCell(legacyInterval, 'interval', 'interval');
+      assert.strictEqual(formatted, '2 hours 30 mins');
+    });
+
+    it('formats NULL interval as NULL', () => {
+      const field = { name: '?column?', dataTypeID: 1186, udt_name: 'interval', format: 'text' };
+      const formatted = ViewCellHelpers.formatCellFromSelect(null, field);
+      assert.strictEqual(formatted, '<i class="null">NULL</i>');
+    });
+  });
 });
