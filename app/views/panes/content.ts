@@ -180,8 +180,6 @@ interface Content_State {
 
 
 class Content extends PaneBase {
-
-  
   error: PgError
   pageLimit: number
   columnTypes: Table_ColumnTypes
@@ -205,7 +203,7 @@ class Content extends PaneBase {
   filterValue:   JQuery<HTMLElement>
   filterForm:    JQuery<HTMLElement>
   filterCancel:  JQuery<HTMLElement>
-  
+
 
   renderTab (data, columnTypes, options) {
 
@@ -605,15 +603,17 @@ class Content extends PaneBase {
       $u.alert("Can't delete from " + this.currentTableType);
       return;
     }
-    if (confirm("Are you sure want to delete this row?")) {
-      var ctid = $u(row).attr('data-ctid');
-      try {
-        await this.handler.table.deleteRowByCtid(ctid);
-        this.reloadData();
-      } catch (error) {
-        $u.alert(error.message);
+    window.alertify.confirm("Are you sure want to delete this row?", async (result) => {
+      if (result) {
+        var ctid = $u(row).attr('data-ctid');
+        try {
+          await this.handler.table.deleteRowByCtid(ctid);
+          this.reloadData();
+        } catch (error) {
+          $u.alert(error.message);
+        }
       }
-    }
+    })
   }
 
   copyCellValue (cell: HTMLElement) {
@@ -967,6 +967,10 @@ class Content extends PaneBase {
       }
     });
     if (nonEmptyValue.length) {
+      // confirm does not work here. I tried swapping out for
+      // window.alertify.confirm(msg, callback) but that doesn't work either,
+      // mysteriously. The modal never shows up and the result resolves to
+      // false immedietly.
       if (confirm("Remove unsaved row?")) {
         this.newRowFields.remove();
       }
