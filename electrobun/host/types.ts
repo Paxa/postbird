@@ -148,6 +148,8 @@ export type PostbirdRPC = {
           defaultId?: number;
           cancelId?: number;
         };
+        response: { response: number; fallback?: boolean };
+      };
       checkForUpdates: {
         params: Record<string, never>;
         response: UpdateCheckResponse;
