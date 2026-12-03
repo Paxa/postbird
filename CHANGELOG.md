@@ -1,3 +1,13 @@
+### Unreleased
+
+* Fixed right-click "Delete Row" and replaced remaining native browser `confirm()` / `alert()` calls with native OS dialogs via `PostbirdRPC` (`Utils.showMessageBox`), keeping `alertify` for prompts and UI tests (#179, thanks to [@jzwood](https://github.com/jzwood)).
+* Fixed Escape key immediately cancelling the confirmation modal when discarding an unsaved row in table content view.
+* Fixed formatting of string `interval` values in table and query cells (#178).
+* Fixed JSON/JSONB `null` values being displayed as SQL `NULL` in query and table views (#106).
+* Repacked macOS DMG with unpacked `.app` bundle to avoid the macOS App Management permission prompt (#177).
+* Added opt-in error report dialog and DevTools menu toggle.
+* Added Mac App Store build pipeline and updated Homebrew cask packaging (macOS Apple Silicon + Intel, Linux AppImages).
+
 ### Version 0.9.2 (16-nov-2026)
 
 * Added built-in Electrobun auto-updater backed by GitHub Releases (`Install & Restart` with delta patch/bundle support).
