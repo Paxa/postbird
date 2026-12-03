@@ -138,6 +138,16 @@ export type PostbirdRPC = {
         params: { items: ContextMenuItemConfig[] };
         response: { success: boolean; fallback?: boolean };
       };
+      showMessageBox: {
+        params: {
+          type?: "info" | "warning" | "error" | "question";
+          title?: string;
+          message?: string;
+          detail?: string;
+          buttons?: string[];
+          defaultId?: number;
+          cancelId?: number;
+        };
       checkForUpdates: {
         params: Record<string, never>;
         response: UpdateCheckResponse;

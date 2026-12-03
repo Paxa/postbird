@@ -42,7 +42,7 @@ class Users extends PaneBase {
 
   async deleteUser (username) {
     
-    var res = confirm(`Do you want to delete user "${username}"?`);
+    var res = await $u.confirm(`Do you want to delete user "${username}"?`, { button: "Delete" });
 
     if (res) {
       App.startLoading(`Deleting user ${username}`);
@@ -50,7 +50,7 @@ class Users extends PaneBase {
         await this.handler.deleteUser(username);
       } catch (error) {
         console.error(error);
-        window.alert(error.message);
+        $u.alert(error.message);
       }
       App.stopLoading();
     }
@@ -67,7 +67,7 @@ class Users extends PaneBase {
       new Dialog.UserGrants(`Grants for ${username}`, result.rows);
     } catch (error) {
       App.stopLoading();
-      alert(error.message);
+      $u.alert(error.message);
     }
   }
 }

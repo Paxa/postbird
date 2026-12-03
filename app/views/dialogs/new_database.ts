@@ -48,7 +48,7 @@ class NewDatabase extends DialogBase {
 
   async onSubmit (data) {
     if (!data.dbname || data.dbname == '') {
-      alert('Please fill database name');
+      $u.alert('Please fill database name');
       return;
     }
 
@@ -57,7 +57,7 @@ class NewDatabase extends DialogBase {
       this.close();
     } catch (error) {
       console.error(error);
-      window.alert(error.message);
+      $u.alert(error.message);
     }
   }
 

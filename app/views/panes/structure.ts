@@ -81,7 +81,7 @@ class Structure extends PaneBase {
     try {
       await this.handler.deleteColumn(column_name);
     } catch (error) {
-      window.alert(error.message);
+      $u.alert(error.message);
     }
   }
 
@@ -116,7 +116,7 @@ class Structure extends PaneBase {
     window.alertify.confirm(msg, (result) => {
       if (result) {
         this.handler.deleteConstraint(constraintName, (result, error) => {
-          if (error) window.alert(error.message);
+          if (error) $u.alert(error.message);
         });
       }
     });

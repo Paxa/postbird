@@ -198,7 +198,7 @@ const remote = {
         return `<div class="macos-alert-title">${t || d}</div>`;
       };
 
-      return new Promise((resolve) => {
+      return new Promise(async (resolve) => {
         const isConfirm = Array.isArray(options.buttons) && options.buttons.length > 1;
         const alertify = (typeof window !== "undefined" && window.alertify) || (typeof globalThis !== "undefined" && globalThis.alertify);
 
@@ -206,6 +206,28 @@ const remote = {
           if (callback) callback(responseIndex);
           resolve({ response: responseIndex, checkboxChecked: false });
         };
+
+        const rpc = typeof window !== "undefined" ? window.__postbirdRpc : null;
+        if (rpc && typeof rpc.showMessageBox === "function") {
+          try {
+            const buttons = Array.isArray(options.buttons) && options.buttons.length > 0 ? options.buttons : ["OK"];
+            const rpcRes = await rpc.showMessageBox({
+              type: options.type || (isConfirm ? "question" : "info"),
+              title: options.title || "Postbird",
+              message: options.message || "",
+              detail: options.detail,
+              buttons,
+              defaultId: options.defaultId ?? 0,
+              cancelId: options.cancelId ?? (isConfirm ? buttons.length - 1 : 0),
+            });
+            if (!rpcRes?.fallback) {
+              finish(typeof rpcRes?.response === "number" ? rpcRes.response : (options.cancelId ?? -1));
+              return;
+            }
+          } catch (err) {
+            console.error("[Remote showMessageBox RPC Error]", err);
+          }
+        }
 
         if (alertify) {
           const htmlMsg = formatMacOSAlertHtml(options.message, options.detail);

@@ -79,6 +79,7 @@ class MacOSDialogController {
   private elLog: HTMLElement | null = null;
   private keydownHandler: ((e: KeyboardEvent) => void) | null = null;
   private keyupHandler: ((e: KeyboardEvent) => void) | null = null;
+  private keyupAttachTimer: ReturnType<typeof setTimeout> | null = null;
 
   init(): void {
     const doc = window.document;
@@ -165,6 +166,10 @@ class MacOSDialogController {
   }
 
   private detachListeners(): void {
+    if (this.keyupAttachTimer !== null) {
+      clearTimeout(this.keyupAttachTimer);
+      this.keyupAttachTimer = null;
+    }
     if (this.keydownHandler) {
       document.removeEventListener("keydown", this.keydownHandler, true);
       this.keydownHandler = null;
@@ -260,7 +265,13 @@ class MacOSDialogController {
         }
       }
     };
-    document.body.addEventListener("keyup", this.keyupHandler, false);
+    const keyupHandler = this.keyupHandler;
+    this.keyupAttachTimer = setTimeout(() => {
+      this.keyupAttachTimer = null;
+      if (this.isOpen && this.keyupHandler === keyupHandler) {
+        document.body.addEventListener("keyup", keyupHandler, false);
+      }
+    }, 0);
 
     if (fromQueue) {
       this.focusInitialElement(input, btnOK, btnCancel);

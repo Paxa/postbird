@@ -940,7 +940,7 @@ class Monitoring extends PaneBase {
   }
 
   async cancelQuery(pid: number) {
-    if (!confirm(`Are you sure you want to cancel the query for backend PID ${pid}? (pg_cancel_backend)`)) return;
+    if (!(await $u.confirm(`Are you sure you want to cancel the query for backend PID ${pid}? (pg_cancel_backend)`, { button: "Cancel Query" }))) return;
     try {
       App.startLoading(`Canceling query PID ${pid}...`);
       const success = await this.model.cancelQuery(pid);
@@ -959,7 +959,7 @@ class Monitoring extends PaneBase {
   }
 
   async terminateQuery(pid: number) {
-    if (!confirm(`Force terminate session PID ${pid}? This will close the client connection completely.`)) return;
+    if (!(await $u.confirm(`Force terminate session PID ${pid}? This will close the client connection completely.`, { button: "Terminate" }))) return;
     try {
       App.startLoading(`Terminating connection PID ${pid}...`);
       const success = await this.model.terminateQuery(pid);

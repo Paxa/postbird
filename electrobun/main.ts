@@ -272,6 +272,22 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
         }
       },
 
+      showMessageBox: async (params) => {
+        if (process.env.POSTBIRD_TEST_UI === "true") {
+          return { response: -1, fallback: true };
+        }
+        try {
+          if (Utils && typeof Utils.showMessageBox === "function") {
+            const res = await Utils.showMessageBox(params);
+            return { response: typeof res?.response === "number" ? res.response : (params.cancelId ?? -1) };
+          }
+          return { response: -1, fallback: true };
+        } catch (err) {
+          console.error("[Host showMessageBox Error]", err);
+          return { response: -1, fallback: true };
+        }
+      },
+
       checkForUpdates: async () => {
         return checkForUpdates({ updater: Updater });
       },

@@ -40,7 +40,7 @@ class ImportController {
   setOrCreateDatabase (data) {
     if (data.database == '**create-db**') {
       if (!data.new_database_name || data.new_database_name == '') {
-        window.alert('Please fill database name');
+        $u.alert('Please fill database name');
         return;
       }
 

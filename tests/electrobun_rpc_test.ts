@@ -1377,6 +1377,275 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
       assert.ok(script.includes('[screenshot] ready '));
     });
   });
+
+  describe('lib/dialogs showMessageBox RPC', () => {
+    it('dialogs.confirm routes through __postbirdRpc.showMessageBox and maps response 0/1 to boolean', async () => {
+      const dialogs = require('../lib/dialogs');
+      let captured: any = null;
+      (window as any).__postbirdRpc = {
+        showMessageBox: async (params: any) => {
+          captured = params;
+          return { response: 0 };
+        },
+      };
+
+      const confirmed = await dialogs.confirm('Delete row?', { button: 'Delete', detail: 'Cannot undo' });
+      assert.strictEqual(confirmed, true);
+      assert.strictEqual(captured.type, 'question');
+      assert.strictEqual(captured.title, 'Postbird');
+      assert.strictEqual(captured.message, 'Delete row?');
+      assert.strictEqual(captured.detail, 'Cannot undo');
+      assert.deepEqual(captured.buttons, ['Delete', 'Cancel']);
+      assert.strictEqual(captured.cancelId, 1);
+
+      (window as any).__postbirdRpc = {
+        showMessageBox: async () => ({ response: 1 }),
+      };
+      const cancelled = await dialogs.confirm('Delete row?');
+      assert.strictEqual(cancelled, false);
+    });
+
+    it('dialogs.alert routes through __postbirdRpc.showMessageBox', async () => {
+      const dialogs = require('../lib/dialogs');
+      let captured: any = null;
+      (window as any).__postbirdRpc = {
+        showMessageBox: async (params: any) => {
+          captured = params;
+          return { response: 0 };
+        },
+      };
+
+      const res = await dialogs.alert('Something went wrong', { type: 'warning', detail: 'Details here' });
+      assert.deepEqual(res, { response: 0 });
+      assert.strictEqual(captured.type, 'warning');
+      assert.strictEqual(captured.message, 'Something went wrong');
+      assert.strictEqual(captured.detail, 'Details here');
+      assert.deepEqual(captured.buttons, ['OK']);
+    });
+
+    it('dialogs.confirm falls back to alertify when showMessageBox returns fallback: true', async () => {
+      const dialogs = require('../lib/dialogs');
+      const prevAlertify = (window as any).alertify;
+      let alertifyCalled = false;
+      (window as any).__postbirdRpc = {
+        showMessageBox: async () => ({ response: -1, fallback: true }),
+      };
+      (window as any).alertify = {
+        labels: { ok: 'OK', cancel: 'Cancel' },
+        confirm: (_msg: string, cb: (ok: boolean) => void) => {
+          alertifyCalled = true;
+          cb(true);
+        },
+      };
+      try {
+        const confirmed = await dialogs.confirm('Remove unsaved row?', { button: 'Remove' });
+        assert.strictEqual(alertifyCalled, true);
+        assert.strictEqual(confirmed, true);
+      } finally {
+        (window as any).alertify = prevAlertify;
+      }
+    });
+
+    it('dialogs.prompt uses alertify even when showMessageBox RPC is present', async () => {
+      const dialogs = require('../lib/dialogs');
+      const prevAlertify = (window as any).alertify;
+      let rpcCalled = false;
+      let alertifyPromptCalled = false;
+      (window as any).__postbirdRpc = {
+        showMessageBox: async () => {
+          rpcCalled = true;
+          return { response: 0 };
+        },
+      };
+      (window as any).alertify = {
+        prompt: (_msg: string, cb: (ok: boolean, val: string) => void) => {
+          alertifyPromptCalled = true;
+          cb(true, 'new_name');
+        },
+      };
+      try {
+        const val = await dialogs.prompt('Rename:', 'old_name');
+        assert.strictEqual(rpcCalled, false);
+        assert.strictEqual(alertifyPromptCalled, true);
+        assert.strictEqual(val, 'new_name');
+      } finally {
+        (window as any).alertify = prevAlertify;
+      }
+    });
+
+    it('dialogs.alert falls back to alertify on fallback: true and on RPC rejection', async () => {
+      const dialogs = require('../lib/dialogs');
+      const prevAlertify = (window as any).alertify;
+      const origConsoleError = console.error;
+      let alertifyCalls = 0;
+
+      (window as any).alertify = {
+        labels: { ok: 'OK', cancel: 'Cancel' },
+        alert: (_msg: string, cb: () => void) => {
+          alertifyCalls++;
+          cb();
+        },
+      };
+
+      try {
+        (window as any).__postbirdRpc = {
+          showMessageBox: async () => ({ response: -1, fallback: true }),
+        };
+        const res1 = await dialogs.alert('Fallback alert');
+        assert.deepEqual(res1, { response: 0 });
+        assert.strictEqual(alertifyCalls, 1);
+
+        console.error = () => {};
+        (window as any).__postbirdRpc = {
+          showMessageBox: async () => {
+            throw new Error('RPC unavailable');
+          },
+        };
+        const res2 = await dialogs.alert('Error fallback alert');
+        assert.deepEqual(res2, { response: 0 });
+        assert.strictEqual(alertifyCalls, 2);
+      } finally {
+        console.error = origConsoleError;
+        (window as any).alertify = prevAlertify;
+      }
+    });
+
+    it('dialogs.confirm falls back to alertify on RPC rejection', async () => {
+      const dialogs = require('../lib/dialogs');
+      const prevAlertify = (window as any).alertify;
+      const origConsoleError = console.error;
+      let alertifyCalled = false;
+
+      (window as any).alertify = {
+        labels: { ok: 'OK', cancel: 'Cancel' },
+        confirm: (_msg: string, cb: (ok: boolean) => void) => {
+          alertifyCalled = true;
+          cb(false);
+        },
+      };
+
+      try {
+        console.error = () => {};
+        (window as any).__postbirdRpc = {
+          showMessageBox: async () => {
+            throw new Error('RPC timeout');
+          },
+        };
+        const res = await dialogs.confirm('Proceed?');
+        assert.strictEqual(alertifyCalled, true);
+        assert.strictEqual(res, false);
+      } finally {
+        console.error = origConsoleError;
+        (window as any).alertify = prevAlertify;
+      }
+    });
+
+    it('lib/alertify defers keyup listener so bubbling Escape keyup does not immediately cancel confirm', async () => {
+      const prevAlertify = (window as any).alertify;
+      const prevGlobalAlertify = (globalThis as any).alertify;
+      const prevRaf = (globalThis as any).requestAnimationFrame;
+      (globalThis as any).requestAnimationFrame = (cb: () => void) => cb();
+
+      // Reload lib/alertify so window.alertify points to the real MacOSDialogController
+      delete require.cache[require.resolve('../lib/alertify')];
+      require('../lib/alertify');
+      const realAlertify = (window as any).alertify;
+
+      const bodyListeners: Record<string, Function[]> = {};
+      const origAdd = document.body.addEventListener.bind(document.body);
+      const origRemove = document.body.removeEventListener.bind(document.body);
+      document.body.addEventListener = ((type: string, fn: any, ...rest: any[]) => {
+        (bodyListeners[type] = bodyListeners[type] || []).push(fn);
+        return origAdd(type, fn, ...rest);
+      }) as any;
+      document.body.removeEventListener = ((type: string, fn: any, ...rest: any[]) => {
+        if (bodyListeners[type]) {
+          bodyListeners[type] = bodyListeners[type].filter((f) => f !== fn);
+        }
+        return origRemove(type, fn, ...rest);
+      }) as any;
+
+      try {
+        let resolved: boolean | null = null;
+        realAlertify.confirm('Remove unsaved row?', (ok: boolean) => {
+          resolved = ok;
+        });
+
+        // Simulate the same Escape keyup event bubbling to document.body synchronously
+        for (const fn of [...(bodyListeners['keyup'] || [])]) {
+          fn({ keyCode: 27, preventDefault: () => {} });
+        }
+        assert.strictEqual(resolved, null, 'bubbling Escape keyup in the same tick must not dismiss the modal');
+
+        // After the next tick, pressing Escape should dismiss and resolve false
+        await new Promise((r) => setTimeout(r, 15));
+        for (const fn of [...(bodyListeners['keyup'] || [])]) {
+          fn({ keyCode: 27, preventDefault: () => {} });
+        }
+        assert.strictEqual(resolved, false, 'subsequent Escape keyup should cancel the modal');
+      } finally {
+        realAlertify.hide();
+        document.body.addEventListener = origAdd;
+        document.body.removeEventListener = origRemove;
+        (globalThis as any).requestAnimationFrame = prevRaf;
+        (window as any).alertify = prevAlertify;
+        (globalThis as any).alertify = prevGlobalAlertify;
+      }
+    });
+
+    it('remote.dialog.showMessageBox routes through __postbirdRpc.showMessageBox when available', async () => {
+      let captured: any = null;
+      (window as any).__postbirdRpc = {
+        showMessageBox: async (params: any) => {
+          captured = params;
+          return { response: 1 };
+        },
+      };
+
+      const res = await remote.dialog.showMessageBox({
+        type: 'warning',
+        message: 'Truncate table?',
+        buttons: ['Truncate', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+      });
+      assert.strictEqual(res.response, 1);
+      assert.strictEqual(captured.title, 'Postbird');
+      assert.strictEqual(captured.message, 'Truncate table?');
+      assert.deepEqual(captured.buttons, ['Truncate', 'Cancel']);
+    });
+
+    it('app/ source files do not call native browser alert(), confirm(), or prompt()', () => {
+      const nodeFs = require('fs');
+      const nodePath = require('path');
+      const appDir = nodePath.join(__dirname, '../app');
+      const violations: string[] = [];
+      const nativeDialogRe = /(^|[^.\w$])(window\.)?(confirm|alert|prompt)\s*\(/;
+
+      const walk = (dir: string) => {
+        for (const entry of nodeFs.readdirSync(dir, { withFileTypes: true })) {
+          const full = nodePath.join(dir, entry.name);
+          if (entry.isDirectory()) {
+            walk(full);
+          } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.js')) {
+            const rel = nodePath.relative(nodePath.join(__dirname, '..'), full);
+            const lines = nodeFs.readFileSync(full, 'utf8').split('\n');
+            lines.forEach((line: string, idx: number) => {
+              const trimmed = line.trim();
+              if (trimmed.startsWith('//') || trimmed.startsWith('*')) return;
+              if (rel === 'app/logger.ts' && trimmed.startsWith('alert(')) return;
+              if (nativeDialogRe.test(line)) {
+                violations.push(`${rel}:${idx + 1}: ${trimmed}`);
+              }
+            });
+          }
+        }
+      };
+
+      walk(appDir);
+      assert.deepEqual(violations, [], `Found native browser dialog calls in app/:\n${violations.join('\n')}`);
+    });
+  });
 });
 
 export {};

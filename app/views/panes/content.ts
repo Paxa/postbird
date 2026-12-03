@@ -603,17 +603,15 @@ class Content extends PaneBase {
       $u.alert("Can't delete from " + this.currentTableType);
       return;
     }
-    window.alertify.confirm("Are you sure want to delete this row?", async (result) => {
-      if (result) {
-        var ctid = $u(row).attr('data-ctid');
-        try {
-          await this.handler.table.deleteRowByCtid(ctid);
-          this.reloadData();
-        } catch (error) {
-          $u.alert(error.message);
-        }
+    if (await $u.confirm("Are you sure want to delete this row?", { button: "Delete" })) {
+      var ctid = $u(row).attr('data-ctid');
+      try {
+        await this.handler.table.deleteRowByCtid(ctid);
+        this.reloadData();
+      } catch (error) {
+        $u.alert(error.message);
       }
-    })
+    }
   }
 
   copyCellValue (cell: HTMLElement) {
@@ -934,6 +932,7 @@ class Content extends PaneBase {
 
     this.newRowFields.find('input').on('keyup', (event) => {
       if (event.keyCode === 27) { // 27 is esc
+        event.stopPropagation();
         this.cancelNewRow();
       }
     });
@@ -959,7 +958,7 @@ class Content extends PaneBase {
     }
   }
 
-  cancelNewRow () {
+  async cancelNewRow () {
     var nonEmptyValue = [];
     this.newRowFields.find('input').forEach((input) => {
       if (input.value && input.value !== '') {
@@ -967,11 +966,7 @@ class Content extends PaneBase {
       }
     });
     if (nonEmptyValue.length) {
-      // confirm does not work here. I tried swapping out for
-      // window.alertify.confirm(msg, callback) but that doesn't work either,
-      // mysteriously. The modal never shows up and the result resolves to
-      // false immedietly.
-      if (confirm("Remove unsaved row?")) {
+      if (await $u.confirm("Remove unsaved row?", { button: "Remove" })) {
         this.newRowFields.remove();
       }
     } else {
@@ -1018,7 +1013,7 @@ class Content extends PaneBase {
         if (m.validate) {
           var message = m.validate(dataType, value);
           if (message) {
-            alert(message);
+            $u.alert(message);
             this.filterValue.focus();
             return;
           }

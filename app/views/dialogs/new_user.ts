@@ -28,13 +28,13 @@ class NewUser extends DialogBase {
       this.close();
     } catch (error) {
       console.error(error);
-      window.alert(error.message);
+      $u.alert(error.message);
     }
   }
 
   fail (msg) {
     setTimeout(() => {
-      window.alert(msg);
+      $u.alert(msg);
     }, 100);
     return false;
   }

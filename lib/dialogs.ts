@@ -35,10 +35,39 @@ function formatAlertHtml(message: string, detail?: string): string {
   return `<div class="macos-alert-title">${title || det}</div>`;
 }
 
+function getPostbirdRpc() {
+  if (typeof window !== "undefined" && (window as any).__postbirdRpc) {
+    return (window as any).__postbirdRpc;
+  }
+  return null;
+}
+
 /**
  * Display an informational or alert dialog.
  */
 export async function alert(message: string, options: DialogOptions = {}): Promise<any> {
+  const rpc = getPostbirdRpc();
+  if (rpc && typeof rpc.showMessageBox === "function") {
+    try {
+      const buttons = options.buttons && options.buttons.length > 0
+        ? options.buttons
+        : [options.button || "OK"];
+      const res = await rpc.showMessageBox({
+        type: options.type || "info",
+        title: "Postbird",
+        message: message || "",
+        detail: options.detail,
+        buttons,
+        defaultId: options.defaultId ?? 0,
+      });
+      if (!res?.fallback) {
+        return { response: typeof res?.response === "number" ? res.response : 0 };
+      }
+    } catch (err) {
+      console.error("[Dialogs alert RPC Error]", err);
+    }
+  }
+
   const alertify = getAlertify();
   if (alertify) {
     return new Promise((resolve) => {
@@ -67,6 +96,28 @@ export async function alert(message: string, options: DialogOptions = {}): Promi
  * Display a confirmation modal with OK / Cancel buttons. Returns true if confirmed.
  */
 export async function confirm(message: string, options: DialogOptions = {}): Promise<boolean> {
+  const rpc = getPostbirdRpc();
+  if (rpc && typeof rpc.showMessageBox === "function") {
+    const okLabel = (options.buttons && options.buttons[0]) || options.button || "OK";
+    const cancelLabel = (options.buttons && options.buttons[1]) || "Cancel";
+    try {
+      const res = await rpc.showMessageBox({
+        type: options.type || "question",
+        title: "Postbird",
+        message: message || "",
+        detail: options.detail,
+        buttons: [okLabel, cancelLabel],
+        defaultId: options.defaultId ?? 0,
+        cancelId: 1,
+      });
+      if (!res?.fallback) {
+        return res?.response === 0;
+      }
+    } catch (err) {
+      console.error("[Dialogs confirm RPC Error]", err);
+    }
+  }
+
   const alertify = getAlertify();
   if (alertify) {
     return new Promise((resolve) => {

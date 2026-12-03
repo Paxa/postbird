@@ -19,7 +19,7 @@ class EditUser extends NewUserClass {
       this.close();
     } catch (error) {
       console.error(error);
-      window.alert(error.message);
+      $u.alert(error.message);
     }
 
     App.stopLoading();

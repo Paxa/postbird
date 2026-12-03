@@ -395,12 +395,12 @@ class DbScreen {
 
   renameDatabaseDialog (defaultValue = null) {
     var msg = "Renaming database '" + this.database + "'?";
-    window.alertify.prompt(msg, (result, newName) => {
+    window.alertify.prompt(msg, async (result, newName) => {
       if (result) {
         if (newName && newName.trim() != "" && newName != this.database) {
           this.renameDatabase(newName);
         } else {
-          window.alert('Please fill database name');
+          await $u.alert('Please fill database name');
           this.renameDatabaseDialog(newName);
           setTimeout(() => {
             $u('#alertify-text').focus();

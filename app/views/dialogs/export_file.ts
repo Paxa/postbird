@@ -54,7 +54,7 @@ class ExportFile extends DialogBase {
     var exportOwners = this.content.find('[name="objects_ownership"]').prop('checked');
 
     if (exportData === false && exportStructure === false) {
-      window.alert("Please choose to export data or export structure or both");
+      $u.alert("Please choose to export data or export structure or both");
       return false;
     }
 

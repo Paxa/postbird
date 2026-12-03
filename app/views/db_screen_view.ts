@@ -263,7 +263,7 @@ class DbScreenView {
                 var errorMsg = "" + error.toString();
                 if (error.detail) errorMsg += "\n----\n" + error.detail;
                 if (error.hint) errorMsg += "\n----\n" + error.hint;
-                window.alert(errorMsg);
+                $u.alert(errorMsg);
               } else {
                 if (this.handler.currentTable == table.table_name) {
                   this.eraseCurrentContent();

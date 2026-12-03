@@ -196,8 +196,12 @@ export async function runDialogsAndToolsSuite(h: TestHarness, dbScreen: any) {
     assert(window.__postbirdRpc, "Host RPC bridge (__postbirdRpc) must be initialized");
     assert(typeof window.__postbirdRpc.openFileDialog === "function", "openFileDialog RPC method must exist");
     assert(typeof window.__postbirdRpc.saveFileDialog === "function", "saveFileDialog RPC method must exist");
+    assert(typeof window.__postbirdRpc.showMessageBox === "function", "showMessageBox RPC method must exist");
     assert(typeof window.__postbirdRpc.writeFile === "function", "writeFile RPC method must exist");
     assert(typeof window.__postbirdRpc.openExternal === "function", "openExternal RPC method must exist");
+
+    const msgBoxRes = await window.__postbirdRpc.showMessageBox({ message: "UI test fallback check" });
+    assert(msgBoxRes && msgBoxRes.fallback === true, "showMessageBox should return fallback: true in POSTBIRD_TEST_UI mode");
 
     // Test remote.shell.openExternal routing
     let extUrl = "";
