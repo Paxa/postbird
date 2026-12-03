@@ -64,6 +64,9 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Verify bundled PostgreSQL binaries
+        run: bun test tests/vendor_binaries_test.ts
+
       - name: Build distribution package
         run: bun run dist
 

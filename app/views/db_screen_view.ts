@@ -243,6 +243,11 @@ class DbScreenView {
           actions['Truncate Table'] = () => {
             this.truncateTable(schema, table.table_name);
           };
+          if (this.handler.connection?.supportRepack?.()) {
+            actions['Repack Table (Concurrently)'] = () => {
+              this.repackTable(schema, table.table_name);
+            };
+          }
         }
 
         actions[`Show ${tableTitle} SQL`] = () => {
@@ -423,6 +428,45 @@ class DbScreenView {
         dialog.showMessageBox({
           type: "error",
           message: `Error while truncating ${schema}.${tableName}`,
+          detail: errorMsg
+        });
+      }
+    }
+  }
+
+  async repackTable (schema, tableName) {
+    if (this.handler.connection?.options?.read_only) {
+      $u.alert("Read-only mode active: repacking tables is disabled");
+      return;
+    }
+    var confirmRes = await dialog.showMessageBox({
+      type: 'question',
+      buttons: ['Repack Concurrently', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      message: `Repack table ${schema}.${tableName}?`,
+      detail: `Reclaims disk space and removes table bloat online without blocking reads or writes (PostgreSQL 19+).`
+    });
+
+    if (confirmRes.response == 0) {
+      try {
+        var res = await this.handler.repackTable(schema, tableName, true);
+        dialog.showMessageBox({
+          type: "info",
+          message: "Table successfully repacked",
+          detail: `Complete in ${res.time} ms.`
+        });
+      } catch (error) {
+        var errorMsg = "" + error.toString();
+
+        if (error.detail) errorMsg += "\n----\n" + error.detail;
+        if (error.hint) errorMsg += "\n----\n" + error.hint;
+
+        if (error.query && !errorMsg.includes(error.query)) errorMsg += "\n----\nSQL: " + error.query;
+
+        dialog.showMessageBox({
+          type: "error",
+          message: `Error while repacking ${schema}.${tableName}`,
           detail: errorMsg
         });
       }

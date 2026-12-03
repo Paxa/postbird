@@ -766,6 +766,15 @@ class Table extends ModelBase {
     return this.q(sql);
   }
 
+  repack (concurrently: boolean = true) {
+    const quoteIdent = (id: string) => `"${String(id).replace(/"/g, '""')}"`;
+    const qualified = `${quoteIdent(this.schema)}.${quoteIdent(this.table)}`;
+    var sql = concurrently
+      ? `REPACK (CONCURRENTLY) ${qualified};`
+      : `REPACK ${qualified};`;
+    return this.q(sql);
+  }
+
   getConstraints () {
     var sql = `
       SELECT *, pg_get_constraintdef(oid, true) as pretty_source

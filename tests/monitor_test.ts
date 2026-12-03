@@ -283,3 +283,109 @@ describe("Model.Monitor", () => {
     assert.equal(ViewHelpers.extractTargetTable("SELECT * FROM (SELECT 1) sub"), "-");
   });
 });
+
+describe("PostgreSQL 19 REPACK support", () => {
+  it("Connection.supportRepack returns true only for PostgreSQL 19+ non-CockroachDB servers", () => {
+    const Connection = (global as any).Connection;
+    const check = (ver: string | undefined, isCockroach = false) =>
+      Connection.prototype.supportRepack.call({ _serverVersion: ver, isCockroach });
+
+    assert.equal(check("19.0.0"), true);
+    assert.equal(check("19.2.0"), true);
+    assert.equal(check("20.0.0"), true);
+    assert.equal(check("18.2.0"), false);
+    assert.equal(check("16.12.0"), false);
+    assert.equal(check("19.0.0", true), false);
+    assert.equal(check(undefined), false);
+  });
+
+  it("Model.Table.repack builds REPACK (CONCURRENTLY) and non-concurrent REPACK SQL", async () => {
+    const Table = (global as any).Model.Table;
+    const queries: string[] = [];
+    const mockConn = {
+      q: async (sql: string) => {
+        queries.push(sql);
+        return { rows: [], time: 12 };
+      }
+    };
+
+    const tbl = new Table("public", "orders");
+    tbl.connectionObj = mockConn;
+
+    await tbl.repack();
+    await tbl.repack(false);
+
+    const quotedTbl = new Table('my"schema', 'my"table');
+    quotedTbl.connectionObj = mockConn;
+    await quotedTbl.repack();
+
+    assert.equal(queries[0], 'REPACK (CONCURRENTLY) "public"."orders";');
+    assert.equal(queries[1], 'REPACK "public"."orders";');
+    assert.equal(queries[2], 'REPACK (CONCURRENTLY) "my""schema"."my""table";');
+  });
+
+  it("Monitor.fetchVacuumStats returns pg_stat_progress_repack entries on PG 19+ and skips it on PG <= 18", async () => {
+    const Monitor = (global as any).Model.Monitor;
+
+    // 1. Simulated PostgreSQL 19+ server with active REPACK
+    const pg19Monitor = new Monitor({
+      supportRepack: () => true,
+      q: async (sql: string) => {
+        if (sql.includes("pg_stat_progress_vacuum")) {
+          return { rows: [] };
+        }
+        if (sql.includes("pg_stat_progress_repack")) {
+          return {
+            rows: [{
+              pid: 4242,
+              table_name: "orders",
+              command: "REPACK",
+              phase: "scanning heap",
+              heap_blks_total: 1000,
+              heap_blks_scanned: 500,
+              percent_complete: "50.0"
+            }]
+          };
+        }
+        return {
+          rows: [{
+            schemaname: "public",
+            relname: "orders",
+            table_name: "public.orders",
+            live_rows: 10000,
+            dead_rows: 3000,
+            dead_pct: "23.1",
+            autovacuum_count: 2
+          }]
+        };
+      }
+    });
+
+    const stats19 = await pg19Monitor.fetchVacuumStats();
+    assert.equal(stats19.repackInProgress.length, 1);
+    assert.equal(stats19.repackInProgress[0].command, "REPACK");
+    assert.equal(stats19.repackInProgress[0].table_name, "orders");
+    assert.equal(stats19.tables[0].schemaname, "public");
+    assert.equal(stats19.tables[0].relname, "orders");
+    assert.equal(stats19.highBloatCount, 1);
+
+    // 2. Simulated PG <= 18 server skips pg_stat_progress_repack entirely without erroring
+    let queriedRepackOnPg18 = false;
+    const pg18Monitor = new Monitor({
+      supportRepack: () => false,
+      q: async (sql: string) => {
+        if (sql.includes("pg_stat_progress_repack")) {
+          queriedRepackOnPg18 = true;
+          throw new Error('relation "pg_stat_progress_repack" does not exist');
+        }
+        return { rows: [] };
+      }
+    });
+
+    const stats18 = await pg18Monitor.fetchVacuumStats();
+    assert.equal(queriedRepackOnPg18, false);
+    assert.deepEqual(stats18.repackInProgress, []);
+    assert.deepEqual(stats18.inProgress, []);
+    assert.deepEqual(stats18.tables, []);
+  });
+});

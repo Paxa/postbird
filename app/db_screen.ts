@@ -734,6 +734,23 @@ class DbScreen {
     }
   }
 
+  async repackTable (schema, table, concurrently: boolean = true) {
+    App.startLoading(`Repacking ${table}${concurrently ? ' (concurrently)' : ''}`);
+    try {
+      var tbl = new Model.Table(schema, table);
+      tbl.connectionObj = this.connection;
+      var result = await tbl.repack(concurrently);
+      if (this.view.currentTab === 'monitoring' && this.view.monitoringPane?.fetchVacuum) {
+        this.view.monitoringPane.fetchVacuum();
+      } else if (['structure', 'content', 'info'].includes(this.view.currentTab)) {
+        this.view.showTab(this.view.currentTab);
+      }
+      return result;
+    } finally {
+      App.stopLoading();
+    }
+  }
+
   async loadForeignRows (schema, table, column, value) : Promise<any[]>  {
     try {
       App.startLoading(`Loading related rows`);

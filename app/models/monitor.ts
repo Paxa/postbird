@@ -405,9 +405,35 @@ class Monitor extends ModelBase {
       // Might not be supported or allowed
     }
 
+    // 1b. In-progress repacks (PostgreSQL 19+: REPACK, CLUSTER, VACUUM FULL)
+    let repackInProgress: any[] = [];
+    const conn = this.connection();
+    const shouldQueryRepack = typeof conn?.supportRepack === 'function' ? conn.supportRepack() : true;
+    if (shouldQueryRepack) {
+      try {
+        const repackRes = await this.query(`
+          SELECT 
+            p.pid,
+            c.relname AS table_name,
+            p.command,
+            p.phase,
+            p.heap_blks_total,
+            p.heap_blks_scanned,
+            ROUND((p.heap_blks_scanned::numeric / NULLIF(p.heap_blks_total, 0)) * 100, 1) AS percent_complete
+          FROM pg_stat_progress_repack p
+          JOIN pg_class c ON c.oid = p.relid;
+        `);
+        repackInProgress = repackRes.rows || [];
+      } catch (e) {
+        // pg_stat_progress_repack requires PostgreSQL 19+
+      }
+    }
+
     // 2. Table bloat and last autovacuum
     const tableBloatSql = `
       SELECT 
+        schemaname,
+        relname,
         schemaname || '.' || relname AS table_name,
         n_live_tup AS live_rows,
         n_dead_tup AS dead_rows,
@@ -429,6 +455,7 @@ class Monitor extends ModelBase {
 
     return {
       inProgress: inProgress,
+      repackInProgress: repackInProgress,
       tables: tables,
       highBloatCount: highBloatCount
     };

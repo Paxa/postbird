@@ -239,6 +239,23 @@ class Monitoring extends PaneBase {
         require('../../../lib/format_util').copyWithFeedback(sql, e.currentTarget as HTMLElement, 'Copied!');
       }
     });
+
+    this.content.on('click', '.btn-copy-repack-table', (e: any) => {
+      e.preventDefault();
+      const sql = e.currentTarget?.getAttribute('data-sql');
+      if (sql) {
+        require('../../../lib/format_util').copyWithFeedback(sql, e.currentTarget as HTMLElement, 'Copied!');
+      }
+    });
+
+    this.content.on('click', '.btn-run-repack-table', (e: any) => {
+      e.preventDefault();
+      const schema = e.currentTarget?.getAttribute('data-schema') || 'public';
+      const table = e.currentTarget?.getAttribute('data-table');
+      if (table && this.view && typeof (this.view as any).repackTable === 'function') {
+        (this.view as any).repackTable(schema, table);
+      }
+    });
   }
 
   toggleLive() {
@@ -649,20 +666,34 @@ class Monitoring extends PaneBase {
       const data = await this.model.fetchVacuumStats();
       this.vacuumData = data;
 
-      this.sectionSummaries.vacuum = `${data.highBloatCount} tables with >20% dead rows • ${data.inProgress.length} active vacuums`;
+      const repackInProgress = data.repackInProgress || [];
+      const activeSummary = repackInProgress.length > 0
+        ? `${data.inProgress.length} active vacuums • ${repackInProgress.length} active repacks`
+        : `${data.inProgress.length} active vacuums`;
+      this.sectionSummaries.vacuum = `${data.highBloatCount} tables with >20% dead rows • ${activeSummary}`;
       this.updateSectionSummary('vacuum', this.sectionSummaries.vacuum);
 
       const sec = this.content.find('.monitor-section[data-section="vacuum"]');
       if (!sec.length) return;
 
-      // In progress vacuums
+      const escapeHTML = (global as any).ViewHelpers.escapeHTML;
+
+      // In progress vacuums & repacks (PG 19+ pg_stat_progress_repack)
       const progBlock = sec.find('.vacuum-progress-block');
-      if (data.inProgress.length > 0) {
+      if (data.inProgress.length > 0 || repackInProgress.length > 0) {
         progBlock.show().empty();
         data.inProgress.forEach((p: any) => {
           progBlock.append(`
             <div class="active-vacuum-pill">
-              <strong>Active Vacuum:</strong> Table <code>${p.table_name}</code> (PID ${p.pid}) — Phase: <em>${p.phase}</em> (${p.percent_complete}% scanned)
+              <strong>Active Vacuum:</strong> Table <code>${escapeHTML(p.table_name)}</code> (PID ${p.pid}) — Phase: <em>${escapeHTML(p.phase)}</em> (${p.percent_complete ?? 0}% scanned)
+            </div>
+          `);
+        });
+        repackInProgress.forEach((p: any) => {
+          const cmd = escapeHTML(p.command || 'REPACK');
+          progBlock.append(`
+            <div class="active-vacuum-pill">
+              <strong>Active ${cmd}:</strong> Table <code>${escapeHTML(p.table_name)}</code> (PID ${p.pid}) — Phase: <em>${escapeHTML(p.phase)}</em> (${p.percent_complete ?? 0}% scanned)
             </div>
           `);
         });
@@ -674,22 +705,42 @@ class Monitoring extends PaneBase {
       const tbody = sec.find('.table-bloat-table tbody');
       tbody.empty();
       if (data.tables.length === 0) {
-        tbody.html('<tr><td colspan="7" class="text-muted text-center" style="padding: 16px;">All user tables have healthy tuple statistics.</td></tr>');
+        tbody.html('<tr><td colspan="8" class="text-muted text-center" style="padding: 16px;">All user tables have healthy tuple statistics.</td></tr>');
       } else {
+        const supportsRepack = Boolean(this.handler.connection?.supportRepack?.());
+        const isReadOnly = Boolean(this.handler.connection?.options?.read_only);
+        const quoteIdent = (id: string) => `"${String(id).replace(/"/g, '""')}"`;
+
         data.tables.forEach((t: any) => {
           const isHigh = parseFloat(t.dead_pct) >= 20;
           const pctClass = isHigh ? 'badge-danger' : 'badge-normal';
           const lastAuto = t.last_autovacuum ? (global as any).ViewHelpers.timeFormat(new Date(t.last_autovacuum)) : 'Never';
+          const schema = t.schemaname || String(t.table_name || '').split('.')[0] || 'public';
+          const relname = t.relname || String(t.table_name || '').split('.').slice(1).join('.');
+          const qualifiedTable = `${quoteIdent(schema)}.${quoteIdent(relname)}`;
+
+          let actionButtonsHtml = '';
+          if (supportsRepack) {
+            const repackSql = `REPACK (CONCURRENTLY) ${qualifiedTable};`;
+            actionButtonsHtml = `<button class="btn-native-small btn-copy-repack-table" data-sql="${escapeHTML(repackSql)}" title="Copy REPACK (CONCURRENTLY) SQL">Copy REPACK SQL</button>`;
+            if (!isReadOnly) {
+              actionButtonsHtml += ` <button class="btn-native-small btn-run-repack-table" data-schema="${escapeHTML(schema)}" data-table="${escapeHTML(relname)}" title="Run REPACK (CONCURRENTLY) online">Repack</button>`;
+            }
+          } else {
+            const vacuumSql = `VACUUM (VERBOSE, ANALYZE) ${qualifiedTable};`;
+            actionButtonsHtml = `<button class="btn-native-small btn-copy-repack-table" data-sql="${escapeHTML(vacuumSql)}" title="Copy VACUUM SQL">Copy VACUUM SQL</button>`;
+          }
 
           tbody.append(`
             <tr>
-              <td><strong>${t.table_name}</strong></td>
+              <td><strong>${escapeHTML(t.table_name)}</strong></td>
               <td>${Number(t.live_rows).toLocaleString()}</td>
               <td>${Number(t.dead_rows).toLocaleString()}</td>
               <td><span class="duration-badge ${pctClass}">${t.dead_pct}%</span></td>
               <td>${lastAuto}</td>
               <td>${t.autovacuum_count || 0}</td>
               <td>${isHigh ? '⚠️ Needs VACUUM' : '🟢 Healthy'}</td>
+              <td>${actionButtonsHtml}</td>
             </tr>
           `);
         });

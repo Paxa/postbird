@@ -431,6 +431,10 @@ class Connection {
     return this.isCockroach || semver.lt(this._serverVersion, "12.0.0");
   }
 
+  supportRepack() {
+    return !this.isCockroach && Boolean(this._serverVersion) && semver.gte(this._serverVersion, "19.0.0");
+  }
+
   tablesAndSchemas() {
     var data = {};
     var sql = "SELECT * FROM information_schema.tables order by table_schema != 'public', table_name;";
