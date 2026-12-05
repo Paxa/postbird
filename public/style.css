@@ -326,27 +326,37 @@ body {
 }
 
 .login-screen {
-  --login-bg: #f6f6f6;
-  --login-sidebar-bg: #ededee;
-  --login-sidebar-border: #dadbd7;
-  --login-sidebar-hover: rgba(0, 0, 0, 0.055);
-  --login-card-bg: #ffffff;
-  --login-card-border: rgba(0, 0, 0, 0.13);
-  --login-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 10px 28px rgba(0, 0, 0, 0.08);
-  --login-divider: rgba(0, 0, 0, 0.08);
+  --login-bg: #ffffff;
+  --login-sidebar-bg: #f0f0f2;
+  --login-sidebar-border: rgba(0, 0, 0, 0.08);
+  --login-sidebar-hover: rgba(0, 0, 0, 0.05);
+  --login-card-bg: #f5f5f7;
+  --login-card-border: rgba(0, 0, 0, 0.06);
+  --login-card-shadow: none;
+  --login-divider: rgba(0, 0, 0, 0.07);
   --login-text: #1d1d1f;
-  --login-text-muted: #636369;
+  --login-text-muted: #7c7c80;
   --login-placeholder: #9a9aa0;
   --login-input-bg: #ffffff;
-  --login-input-border: rgba(0, 0, 0, 0.22);
-  --login-input-border-hover: rgba(0, 0, 0, 0.34);
-  --login-seg-track: rgba(0, 0, 0, 0.065);
+  --login-input-border: rgba(0, 0, 0, 0.14);
+  --login-input-border-hover: rgba(0, 0, 0, 0.24);
+  --login-focus-ring: rgba(0, 122, 255, 0.35);
+  --login-checkbox-bg: #e2e2e4;
+  --login-checkbox-hover: #d5d5d8;
+  --login-btn-bg: #e6e6e8;
+  --login-btn-hover: #dcdce0;
+  --login-btn-active: #d1d1d6;
+  --login-sidebar-btn-bg: #ffffff;
+  --login-sidebar-btn-hover: #f7f7f9;
+  --login-sidebar-btn-active: #ececef;
+  --login-sidebar-btn-border: rgba(0, 0, 0, 0.13);
+  --login-seg-track: rgba(0, 0, 0, 0.07);
   --login-seg-active-bg: #ffffff;
-  --login-seg-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
-  --login-accent: #2065d9;
-  --login-accent-top: #3274e6;
-  --login-accent-border: #1a53b5;
-  --login-link: #1c64b0;
+  --login-seg-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  --login-accent: #007aff;
+  --login-accent-hover: #0070eb;
+  --login-accent-active: #0062cc;
+  --login-link: #007aff;
   --login-badge-auto-bg: rgba(15, 104, 72, 0.13);
   --login-badge-auto-fg: #0f6848;
   --login-badge-ro-bg: rgba(133, 77, 14, 0.12);
@@ -377,7 +387,7 @@ body {
   box-shadow: var(--login-card-shadow);
   box-sizing: border-box;
   font-size: 13px;
-  width: min(410px, 100%);
+  width: min(420px, 100%);
   margin: auto 0;
   padding: 18px 22px 16px;
 }
@@ -399,7 +409,7 @@ body {
   height: 24px;
   padding: 0 12px;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--login-text-muted);
   text-decoration: none;
@@ -422,7 +432,7 @@ body {
 }
 .login-screen .middle-window p {
   display: grid;
-  grid-template-columns: 82px 1fr;
+  grid-template-columns: 84px 1fr;
   column-gap: 10px;
   align-items: center;
   margin: 9px 0;
@@ -431,7 +441,7 @@ body {
   grid-column: 2;
 }
 .login-screen .middle-window p.checkbox-row {
-  margin: 6px 0;
+  margin: 7px 0;
 }
 .login-screen .middle-window .host-port-fields {
   display: flex;
@@ -446,8 +456,8 @@ body {
 .login-screen .middle-window .host-port-fields .inline-port-label {
   width: auto;
   flex: 0 0 auto;
-  color: var(--login-text-muted);
-  font-size: 12px;
+  color: var(--login-text);
+  font-size: 13px;
 }
 .login-screen .middle-window .host-port-fields #login_port {
   flex: 0 0 68px;
@@ -462,6 +472,15 @@ body {
 .login-screen .middle-window .field-with-help input {
   flex: 1 1 auto;
   min-width: 0;
+}
+.login-screen .middle-window small.help-icon {
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 11px;
+  background: var(--login-btn-bg);
+  color: var(--login-text);
+  flex-shrink: 0;
 }
 .login-screen .middle-window .buttons, .login-screen .middle-window p.buttons {
   display: flex;
@@ -488,28 +507,40 @@ body {
 }
 .login-screen .middle-window .buttons .native-look, .login-screen .middle-window p.buttons .native-look {
   height: 26px;
-  line-height: 24px;
-  padding: 0 12px;
-  border-radius: 5px;
+  line-height: 26px;
+  padding: 0 13px;
+  font-size: 13px;
+  border-radius: 6px;
+  border: none;
+  background-color: var(--login-btn-bg);
+  background-image: none;
+  color: var(--login-text);
+  box-shadow: none;
+}
+.login-screen .middle-window .buttons .native-look:hover, .login-screen .middle-window p.buttons .native-look:hover {
+  background-color: var(--login-btn-hover);
+}
+.login-screen .middle-window .buttons .native-look:active, .login-screen .middle-window p.buttons .native-look:active {
+  background-color: var(--login-btn-active);
+  background-image: none;
 }
 .login-screen .middle-window .buttons .primary-action, .login-screen .middle-window p.buttons .primary-action {
   background-color: var(--login-accent);
-  background-image: linear-gradient(to bottom, var(--login-accent-top) 0%, var(--login-accent) 100%);
-  border-color: var(--login-accent-top) var(--login-accent-border) var(--login-accent-border);
+  background-image: none;
+  border: none;
   color: #ffffff;
   font-weight: 500;
-  box-shadow: 0 1px 2px rgba(32, 101, 217, 0.25);
+  box-shadow: none;
 }
 .login-screen .middle-window .buttons .primary-action:hover, .login-screen .middle-window p.buttons .primary-action:hover {
-  filter: brightness(1.04);
+  background-color: var(--login-accent-hover);
 }
 .login-screen .middle-window .buttons .primary-action:active, .login-screen .middle-window p.buttons .primary-action:active {
-  background-color: var(--login-accent-border);
+  background-color: var(--login-accent-active);
   background-image: none;
-  filter: none;
 }
 .login-screen .middle-window input[type=text], .login-screen .middle-window input[type=password], .login-screen .middle-window input[type=email], .login-screen .middle-window input[type=number], .login-screen .middle-window input[type=url] {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
   height: 26px;
   padding: 3px 8px;
@@ -518,9 +549,9 @@ body {
   background: var(--login-input-bg);
   color: var(--login-text);
   border: 1px solid var(--login-input-border);
-  border-radius: 5px;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.04);
-  transition: border-color 0.12s ease;
+  border-radius: 6px;
+  box-shadow: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 .login-screen .middle-window input[type=text]::placeholder, .login-screen .middle-window input[type=password]::placeholder, .login-screen .middle-window input[type=email]::placeholder, .login-screen .middle-window input[type=number]::placeholder, .login-screen .middle-window input[type=url]::placeholder {
   color: var(--login-placeholder);
@@ -528,24 +559,54 @@ body {
 .login-screen .middle-window input[type=text]:hover, .login-screen .middle-window input[type=password]:hover, .login-screen .middle-window input[type=email]:hover, .login-screen .middle-window input[type=number]:hover, .login-screen .middle-window input[type=url]:hover {
   border-color: var(--login-input-border-hover);
 }
+.login-screen .middle-window input[type=text]:focus, .login-screen .middle-window input[type=password]:focus, .login-screen .middle-window input[type=email]:focus, .login-screen .middle-window input[type=number]:focus, .login-screen .middle-window input[type=url]:focus {
+  outline: none;
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 3px var(--login-focus-ring);
+}
 .login-screen .middle-window label {
   line-height: 22px;
   text-align: right;
-  color: var(--login-text-muted);
-  font-size: 12.5px;
+  color: var(--login-text);
+  font-size: 13px;
+  font-weight: 400;
 }
 .login-screen .middle-window label.checkbox-label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   text-align: left;
   color: var(--login-text);
+  font-size: 13px;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: default;
 }
 .login-screen .middle-window label.checkbox-label input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
   margin: 0;
-  accent-color: var(--login-accent);
+  flex-shrink: 0;
+  border: none;
+  border-radius: 4px;
+  background-color: var(--login-checkbox-bg);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 10px 10px;
+  cursor: default;
+  transition: background-color 0.12s ease;
+}
+.login-screen .middle-window label.checkbox-label input[type=checkbox]:hover {
+  background-color: var(--login-checkbox-hover);
+}
+.login-screen .middle-window label.checkbox-label input[type=checkbox]:checked {
+  background-color: var(--login-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.2 6.3 4.8 8.9 9.8 3.2' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.login-screen .middle-window label.checkbox-label input[type=checkbox]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--login-focus-ring);
 }
 .login-screen .middle-window .extra-login-fields {
   margin-top: 12px;
@@ -558,14 +619,11 @@ body {
 .login-screen .middle-window .extra-login-fields p.extra-field {
   display: none;
 }
-.login-screen .middle-window .extra-login-fields .close-extra-fields {
-  display: none;
-}
 .login-screen .middle-window .extra-login-fields .open-extra-fields, .login-screen .middle-window .extra-login-fields .close-extra-fields {
   cursor: pointer;
   user-select: none;
   color: var(--login-link);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -575,6 +633,9 @@ body {
   font-size: 10px;
   line-height: 1;
   display: inline-block;
+}
+.login-screen .middle-window .extra-login-fields .close-extra-fields {
+  display: none;
 }
 .login-screen .middle-window .extra-login-fields .open-extra-fields:before {
   content: "▸";
@@ -604,9 +665,9 @@ body {
   display: block;
   text-align: left;
   margin-bottom: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--login-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--login-text);
 }
 .login-screen .middle-window-content.postgres-url .url-field {
   margin: 0 0 12px;
@@ -625,15 +686,16 @@ body {
   min-height: 84px;
   padding: 7px 9px;
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
   font-family: Consolas, "Liberation Mono", Menlo, Monaco, Lucida Console, Courier New, monospace, serif;
   background: var(--login-input-bg);
   color: var(--login-text);
   border: 1px solid var(--login-input-border);
-  border-radius: 5px;
-  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.04);
+  border-radius: 6px;
+  box-shadow: none;
   resize: vertical;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 .login-screen .middle-window-content.postgres-url textarea::placeholder {
   color: var(--login-placeholder);
@@ -641,16 +703,21 @@ body {
 .login-screen .middle-window-content.postgres-url textarea:hover {
   border-color: var(--login-input-border-hover);
 }
+.login-screen .middle-window-content.postgres-url textarea:focus {
+  outline: none;
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 3px var(--login-focus-ring);
+}
 .login-screen .middle-window-content.postgres-url .ssh-tunnel-info {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
+  gap: 5px;
+  font-size: 12px;
   color: var(--login-text-muted);
 }
 .login-screen .middle-window-content.postgres-url p.checkbox-row {
   display: block;
-  margin: 6px 0;
+  margin: 7px 0;
 }
 .login-screen .sidebar {
   background: var(--login-sidebar-bg);
@@ -687,12 +754,12 @@ body {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 9px;
+  padding: 6px 10px;
   margin-bottom: 2px;
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--login-text);
-  font-size: 12.5px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 17px;
   cursor: default;
   user-select: none;
   transition: background-color 0.1s ease;
@@ -744,7 +811,7 @@ body {
   color: #ffffff;
 }
 .login-screen .sidebar ul.connections > li.selected .connection-icon {
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.9);
 }
 .login-screen .sidebar ul.connections > li.selected .conn-badge-auto,
 .login-screen .sidebar ul.connections > li.selected .conn-badge-ro {
@@ -753,7 +820,7 @@ body {
 }
 .login-screen .sidebar .sidebar-footer {
   flex: 0 0 auto;
-  padding: 10px 10px;
+  padding: 10px;
   border-top: 1px solid var(--login-sidebar-border);
 }
 .login-screen .sidebar button.add-connection {
@@ -762,11 +829,24 @@ body {
   justify-content: center;
   gap: 6px;
   width: 100%;
-  height: 26px;
-  line-height: 24px;
+  height: 27px;
+  line-height: 25px;
   padding: 0 10px;
-  border-radius: 5px;
+  font-size: 13px;
+  border: 1px solid var(--login-sidebar-btn-border);
+  border-radius: 6px;
+  background-color: var(--login-sidebar-btn-bg);
+  background-image: none;
+  color: var(--login-text);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
   font-weight: 500;
+}
+.login-screen .sidebar button.add-connection:hover {
+  background-color: var(--login-sidebar-btn-hover);
+}
+.login-screen .sidebar button.add-connection:active {
+  background-color: var(--login-sidebar-btn-active);
+  background-image: none;
 }
 
 body.dark-mode .login-screen {
@@ -774,31 +854,37 @@ body.dark-mode .login-screen {
   --login-sidebar-bg: #252528;
   --login-sidebar-border: rgba(255, 255, 255, 0.09);
   --login-sidebar-hover: rgba(255, 255, 255, 0.07);
-  --login-card-bg: #2b2b2f;
-  --login-card-border: rgba(255, 255, 255, 0.1);
-  --login-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.25);
+  --login-card-bg: #29292d;
+  --login-card-border: rgba(255, 255, 255, 0.08);
+  --login-card-shadow: none;
   --login-divider: rgba(255, 255, 255, 0.09);
   --login-text: #f2f2f5;
   --login-text-muted: #a1a1aa;
   --login-placeholder: #787882;
-  --login-input-bg: #1e1e21;
-  --login-input-border: rgba(255, 255, 255, 0.2);
-  --login-input-border-hover: rgba(255, 255, 255, 0.32);
+  --login-input-bg: #1c1c1f;
+  --login-input-border: rgba(255, 255, 255, 0.16);
+  --login-input-border-hover: rgba(255, 255, 255, 0.28);
+  --login-focus-ring: rgba(10, 132, 255, 0.42);
+  --login-checkbox-bg: #3e3e44;
+  --login-checkbox-hover: #4c4c54;
+  --login-btn-bg: #3a3a40;
+  --login-btn-hover: #46464e;
+  --login-btn-active: #52525b;
+  --login-sidebar-btn-bg: #34343a;
+  --login-sidebar-btn-hover: #3f3f46;
+  --login-sidebar-btn-active: #4a4a52;
+  --login-sidebar-btn-border: rgba(255, 255, 255, 0.12);
   --login-seg-track: rgba(0, 0, 0, 0.28);
   --login-seg-active-bg: #404046;
   --login-seg-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
-  --login-accent: #2c73eb;
-  --login-accent-top: #3b82f6;
-  --login-accent-border: #1e5ac2;
-  --login-link: #6cb0ff;
+  --login-accent: #0a84ff;
+  --login-accent-hover: #1e8fff;
+  --login-accent-active: #0071e3;
+  --login-link: #4da3ff;
   --login-badge-auto-bg: rgba(52, 211, 153, 0.18);
   --login-badge-auto-fg: #6ee7b7;
   --login-badge-ro-bg: rgba(251, 191, 36, 0.18);
   --login-badge-ro-fg: #fcd34d;
-}
-body.dark-mode .login-screen small.help-icon {
-  background: rgba(255, 255, 255, 0.12);
-  color: #d4d4d8;
 }
 
 .main-screen {
