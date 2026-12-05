@@ -63,6 +63,10 @@
         display: block;
       }
 
+      &.structure, &.procedures, &.info, &.users {
+        overflow: auto;
+      }
+
       &.structure.active, &.procedures.active, &.info.active, &.extensions.active, &.query.active, &.users.active {
         margin-bottom: -$sidebar-footer-height;
       }
