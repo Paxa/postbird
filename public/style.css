@@ -326,7 +326,33 @@ body {
 }
 
 .login-screen {
-  background: #f6f6f6;
+  --login-bg: #f6f6f6;
+  --login-sidebar-bg: #ededee;
+  --login-sidebar-border: #dadbd7;
+  --login-sidebar-hover: rgba(0, 0, 0, 0.055);
+  --login-card-bg: #ffffff;
+  --login-card-border: rgba(0, 0, 0, 0.13);
+  --login-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 10px 28px rgba(0, 0, 0, 0.08);
+  --login-divider: rgba(0, 0, 0, 0.08);
+  --login-text: #1d1d1f;
+  --login-text-muted: #636369;
+  --login-placeholder: #9a9aa0;
+  --login-input-bg: #ffffff;
+  --login-input-border: rgba(0, 0, 0, 0.22);
+  --login-input-border-hover: rgba(0, 0, 0, 0.34);
+  --login-seg-track: rgba(0, 0, 0, 0.065);
+  --login-seg-active-bg: #ffffff;
+  --login-seg-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --login-accent: #2065d9;
+  --login-accent-top: #3274e6;
+  --login-accent-border: #1a53b5;
+  --login-link: #1c64b0;
+  --login-badge-auto-bg: rgba(15, 104, 72, 0.13);
+  --login-badge-auto-fg: #0f6848;
+  --login-badge-ro-bg: rgba(133, 77, 14, 0.12);
+  --login-badge-ro-fg: #854d0e;
+  background: var(--login-bg);
+  color: var(--login-text);
   display: flex;
   height: 100%;
   margin: 0;
@@ -342,87 +368,90 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 36px 20px 24px;
+  padding: 28px 24px;
 }
 .login-screen .middle-window {
-  background: #eaeaea;
-  border-radius: 5px;
-  border: 1px solid #e3e3e3;
-  border-top: 1px solid #dfdfdf;
+  background: var(--login-card-bg);
+  border: 1px solid var(--login-card-border);
+  border-radius: 10px;
+  box-shadow: var(--login-card-shadow);
   box-sizing: border-box;
   font-size: 13px;
-  width: min(390px, 100%);
+  width: min(410px, 100%);
   margin: auto 0;
-  padding: 16px 20px;
+  padding: 18px 22px 16px;
 }
 .login-screen .middle-window .header-tabs {
-  position: relative;
-  top: -27px;
-  margin-bottom: -8px;
-  border-radius: 4px;
-  height: 21px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--login-seg-track);
+  border-radius: 7px;
+  padding: 2px;
+  margin: 0 auto 18px;
   width: 100%;
-  text-align: center;
+  box-sizing: border-box;
 }
 .login-screen .middle-window .header-tabs a {
   user-select: none;
-  background: #fff;
-  border-top: 1px solid #c8c8c8;
-  border-bottom: 1px solid #a7a7a7;
-  border-left: 1px solid #e5e5e5;
-  border-right: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 5px;
   font-size: 12px;
-  line-height: 20px;
-  height: 20px;
-  padding: 0 11px;
-  color: #000;
-  vertical-align: top;
-  display: inline-block;
+  font-weight: 500;
+  color: var(--login-text-muted);
+  text-decoration: none;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 }
 .login-screen .middle-window .header-tabs a:hover {
   cursor: default;
   text-decoration: none;
+  color: var(--login-text);
 }
 .login-screen .middle-window .header-tabs a:focus-visible {
   outline: auto;
   position: relative;
   z-index: 1;
 }
-.login-screen .middle-window .header-tabs a:first-child {
-  border-top-left-radius: 4px;
-  border-bottom-left-radius: 4px;
-  border-left: 1px solid #c1c1c1;
-}
-.login-screen .middle-window .header-tabs a:last-child {
-  border-top-right-radius: 4px;
-  border-bottom-right-radius: 4px;
-  border-right: 1px solid #c1c1c1;
-}
 .login-screen .middle-window .header-tabs a.selected {
-  background: linear-gradient(to bottom, #3b7be6 0%, #2065d9 100%);
-  color: #fff;
-  border-top: 1px solid #3b7be6;
-  border-bottom: 1px solid #1b54b8;
-  border-left-color: transparent;
-}
-.login-screen .middle-window .header-tabs a:last-child.selected {
-  border-right: 1px solid #1b54b8;
-}
-.login-screen .middle-window .header-tabs a:first-child.selected {
-  border-left: 1px solid #1b54b8;
+  background: var(--login-seg-active-bg);
+  color: var(--login-text);
+  box-shadow: var(--login-seg-active-shadow);
 }
 .login-screen .middle-window p {
   display: grid;
-  grid-template-columns: 92px 1fr;
+  grid-template-columns: 82px 1fr;
   column-gap: 10px;
   align-items: center;
-  margin: 10px 0;
+  margin: 9px 0;
 }
 .login-screen .middle-window p.form-row-offset > * {
   grid-column: 2;
 }
 .login-screen .middle-window p.checkbox-row {
   margin: 6px 0;
+}
+.login-screen .middle-window .host-port-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.login-screen .middle-window .host-port-fields #login_host {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.login-screen .middle-window .host-port-fields .inline-port-label {
+  width: auto;
+  flex: 0 0 auto;
+  color: var(--login-text-muted);
+  font-size: 12px;
+}
+.login-screen .middle-window .host-port-fields #login_port {
+  flex: 0 0 68px;
+  width: 68px;
 }
 .login-screen .middle-window .field-with-help {
   display: flex;
@@ -440,7 +469,8 @@ body {
   justify-content: space-between;
   margin-top: 16px;
   margin-bottom: 0;
-  padding-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--login-divider);
 }
 .login-screen .middle-window .buttons .buttons-left, .login-screen .middle-window p.buttons .buttons-left {
   display: flex;
@@ -456,27 +486,74 @@ body {
 .login-screen .middle-window .buttons button, .login-screen .middle-window p.buttons button {
   display: none;
 }
+.login-screen .middle-window .buttons .native-look, .login-screen .middle-window p.buttons .native-look {
+  height: 26px;
+  line-height: 24px;
+  padding: 0 12px;
+  border-radius: 5px;
+}
+.login-screen .middle-window .buttons .primary-action, .login-screen .middle-window p.buttons .primary-action {
+  background-color: var(--login-accent);
+  background-image: linear-gradient(to bottom, var(--login-accent-top) 0%, var(--login-accent) 100%);
+  border-color: var(--login-accent-top) var(--login-accent-border) var(--login-accent-border);
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(32, 101, 217, 0.25);
+}
+.login-screen .middle-window .buttons .primary-action:hover, .login-screen .middle-window p.buttons .primary-action:hover {
+  filter: brightness(1.04);
+}
+.login-screen .middle-window .buttons .primary-action:active, .login-screen .middle-window p.buttons .primary-action:active {
+  background-color: var(--login-accent-border);
+  background-image: none;
+  filter: none;
+}
 .login-screen .middle-window input[type=text], .login-screen .middle-window input[type=password], .login-screen .middle-window input[type=email], .login-screen .middle-window input[type=number], .login-screen .middle-window input[type=url] {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 18px;
-  padding: 2px 6px;
+  height: 26px;
+  padding: 3px 8px;
   width: 100%;
   box-sizing: border-box;
+  background: var(--login-input-bg);
+  color: var(--login-text);
+  border: 1px solid var(--login-input-border);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.12s ease;
+}
+.login-screen .middle-window input[type=text]::placeholder, .login-screen .middle-window input[type=password]::placeholder, .login-screen .middle-window input[type=email]::placeholder, .login-screen .middle-window input[type=number]::placeholder, .login-screen .middle-window input[type=url]::placeholder {
+  color: var(--login-placeholder);
+}
+.login-screen .middle-window input[type=text]:hover, .login-screen .middle-window input[type=password]:hover, .login-screen .middle-window input[type=email]:hover, .login-screen .middle-window input[type=number]:hover, .login-screen .middle-window input[type=url]:hover {
+  border-color: var(--login-input-border-hover);
 }
 .login-screen .middle-window label {
   line-height: 22px;
   text-align: right;
+  color: var(--login-text-muted);
+  font-size: 12.5px;
 }
 .login-screen .middle-window label.checkbox-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   text-align: left;
+  color: var(--login-text);
   white-space: nowrap;
   cursor: pointer;
 }
 .login-screen .middle-window label.checkbox-label input[type=checkbox] {
   margin: 0;
+  accent-color: var(--login-accent);
+}
+.login-screen .middle-window .extra-login-fields {
+  margin-top: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--login-divider);
+}
+.login-screen .middle-window .extra-login-fields .ssh-toggle-row {
+  margin: 6px 0 8px;
 }
 .login-screen .middle-window .extra-login-fields p.extra-field {
   display: none;
@@ -487,9 +564,26 @@ body {
 .login-screen .middle-window .extra-login-fields .open-extra-fields, .login-screen .middle-window .extra-login-fields .close-extra-fields {
   cursor: pointer;
   user-select: none;
+  color: var(--login-link);
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.login-screen .middle-window .extra-login-fields .open-extra-fields:before, .login-screen .middle-window .extra-login-fields .close-extra-fields:before {
+  font-size: 10px;
+  line-height: 1;
+  display: inline-block;
+}
+.login-screen .middle-window .extra-login-fields .open-extra-fields:before {
+  content: "▸";
+}
+.login-screen .middle-window .extra-login-fields .close-extra-fields:before {
+  content: "▾";
 }
 .login-screen .middle-window.extra-login-fields-open .close-extra-fields, .login-screen .middle-window[active-part=standard].extra-login-fields-open .close-extra-fields {
-  display: inline !important;
+  display: inline-flex !important;
 }
 .login-screen .middle-window.extra-login-fields-open .open-extra-fields, .login-screen .middle-window[active-part=standard].extra-login-fields-open .open-extra-fields {
   display: none !important;
@@ -503,102 +597,208 @@ body {
 .login-screen .middle-window-content.standard {
   display: block;
 }
-.login-screen .middle-window-content.postgres-url .url-field {
-  margin: 12px 0 8px;
+.login-screen .middle-window-content.postgres-url .stacked-field {
+  margin: 0 0 12px;
 }
-.login-screen .middle-window-content.postgres-url label.url-label {
+.login-screen .middle-window-content.postgres-url label.stacked-label {
   display: block;
   text-align: left;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--login-text-muted);
+}
+.login-screen .middle-window-content.postgres-url .url-field {
+  margin: 0 0 12px;
+}
+.login-screen .middle-window-content.postgres-url .url-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.login-screen .middle-window-content.postgres-url .url-label-row label.url-label {
+  margin-bottom: 0;
 }
 .login-screen .middle-window-content.postgres-url textarea {
   width: 100%;
-  min-height: 80px;
-  padding: 6px;
+  min-height: 84px;
+  padding: 7px 9px;
   box-sizing: border-box;
   font-size: 12px;
+  line-height: 1.45;
   font-family: Consolas, "Liberation Mono", Menlo, Monaco, Lucida Console, Courier New, monospace, serif;
+  background: var(--login-input-bg);
+  color: var(--login-text);
+  border: 1px solid var(--login-input-border);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.04);
+  resize: vertical;
+}
+.login-screen .middle-window-content.postgres-url textarea::placeholder {
+  color: var(--login-placeholder);
+}
+.login-screen .middle-window-content.postgres-url textarea:hover {
+  border-color: var(--login-input-border-hover);
 }
 .login-screen .middle-window-content.postgres-url .ssh-tunnel-info {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 4px;
-  margin: 6px 0 10px;
+  font-size: 11.5px;
+  color: var(--login-text-muted);
 }
 .login-screen .middle-window-content.postgres-url p.checkbox-row {
   display: block;
   margin: 6px 0;
 }
 .login-screen .sidebar {
-  background: #ededee;
-  border-right: 1px solid #dadbd7;
+  background: var(--login-sidebar-bg);
+  border-right: 1px solid var(--login-sidebar-border);
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  width: clamp(190px, 22%, 280px);
+  width: clamp(200px, 22%, 280px);
   height: 100%;
   box-sizing: border-box;
 }
 .login-screen .sidebar h4 {
-  font-size: 13px;
-  font-weight: bold;
-  color: #666;
-  padding: 7px;
-  text-shadow: rgba(255, 255, 255, 0.3) 0px 2px 2px;
-  border-bottom: 1px dotted #abc;
   user-select: none;
   cursor: default;
   flex: 0 0 auto;
-}
-.login-screen .sidebar ul.connections > li {
-  padding: 2px 8px 2px 8px;
-  position: relative;
-}
-.login-screen .sidebar ul.connections > li.selected {
-  background: #2065d9;
-  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--login-text-muted);
+  padding: 12px 14px 6px;
+  margin: 0;
+  border-bottom: none;
 }
 .login-screen .sidebar ul.connections {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  padding: 4px 8px 8px;
+  margin: 0;
+  list-style: none;
 }
 .login-screen .sidebar ul.connections > li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 7px;
+  padding: 6px 9px;
+  margin-bottom: 2px;
+  border-radius: 6px;
+  color: var(--login-text);
+  font-size: 12.5px;
+  line-height: 16px;
   cursor: default;
+  user-select: none;
+  transition: background-color 0.1s ease;
+}
+.login-screen .sidebar ul.connections > li:hover:not(.selected) {
+  background: var(--login-sidebar-hover);
 }
 .login-screen .sidebar ul.connections > li:focus-visible {
   outline: auto;
   outline-offset: -2px;
 }
-.login-screen .sidebar ul.connections li[data-auto-connect=true]:after {
-  content: "AUTO";
-  font-size: 9px;
+.login-screen .sidebar ul.connections > li .connection-icon {
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
-  background: rgba(89, 216, 174, 0.42);
-  line-height: 9px;
-  padding: 2px 4px;
-  border-radius: 2px;
+  color: var(--login-text-muted);
 }
-.login-screen .sidebar ul.connections li[data-auto-connect=true].selected:after {
-  background: rgba(30, 165, 120, 0.9);
+.login-screen .sidebar ul.connections > li .connection-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.login-screen .sidebar ul.connections > li .connection-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.login-screen .sidebar ul.connections > li .conn-badge {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 999px;
+}
+.login-screen .sidebar ul.connections > li .conn-badge-auto {
+  background: var(--login-badge-auto-bg);
+  color: var(--login-badge-auto-fg);
+}
+.login-screen .sidebar ul.connections > li .conn-badge-ro {
+  background: var(--login-badge-ro-bg);
+  color: var(--login-badge-ro-fg);
+}
+.login-screen .sidebar ul.connections > li.selected {
+  background: var(--login-accent);
+  color: #ffffff;
+}
+.login-screen .sidebar ul.connections > li.selected .connection-icon {
+  color: rgba(255, 255, 255, 0.88);
+}
+.login-screen .sidebar ul.connections > li.selected .conn-badge-auto,
+.login-screen .sidebar ul.connections > li.selected .conn-badge-ro {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 .login-screen .sidebar .sidebar-footer {
   flex: 0 0 auto;
-  padding: 10px 8px;
-  border-top: 1px solid #ddddd9;
+  padding: 10px 10px;
+  border-top: 1px solid var(--login-sidebar-border);
 }
 .login-screen .sidebar button.add-connection {
-  padding-left: 28px;
-  background-color: #f9f9f9;
-  background-image: url("icons/add-connection.png");
-  background-repeat: no-repeat;
-  background-position: 7px 2px;
-  background-size: 15px 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 26px;
+  line-height: 24px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-weight: 500;
+}
+
+body.dark-mode .login-screen {
+  --login-bg: #1e1e20;
+  --login-sidebar-bg: #252528;
+  --login-sidebar-border: rgba(255, 255, 255, 0.09);
+  --login-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --login-card-bg: #2b2b2f;
+  --login-card-border: rgba(255, 255, 255, 0.1);
+  --login-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.25);
+  --login-divider: rgba(255, 255, 255, 0.09);
+  --login-text: #f2f2f5;
+  --login-text-muted: #a1a1aa;
+  --login-placeholder: #787882;
+  --login-input-bg: #1e1e21;
+  --login-input-border: rgba(255, 255, 255, 0.2);
+  --login-input-border-hover: rgba(255, 255, 255, 0.32);
+  --login-seg-track: rgba(0, 0, 0, 0.28);
+  --login-seg-active-bg: #404046;
+  --login-seg-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --login-accent: #2c73eb;
+  --login-accent-top: #3b82f6;
+  --login-accent-border: #1e5ac2;
+  --login-link: #6cb0ff;
+  --login-badge-auto-bg: rgba(52, 211, 153, 0.18);
+  --login-badge-auto-fg: #6ee7b7;
+  --login-badge-ro-bg: rgba(251, 191, 36, 0.18);
+  --login-badge-ro-fg: #fcd34d;
+}
+body.dark-mode .login-screen small.help-icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: #d4d4d8;
 }
 
 .main-screen {
@@ -4132,6 +4332,7 @@ body.new-window {
   overflow-y: auto;
   max-height: 100%;
   height: 100%;
+  text-align: left;
 }
 .history-window header {
   padding: 7px 10px;
@@ -6068,16 +6269,17 @@ body.unfocused .login-screen .sidebar ul > li.selected {
   background: #dcdcdc;
   color: #212121;
 }
+body.unfocused .login-screen .sidebar ul > li.selected .connection-icon {
+  color: #555;
+}
+body.unfocused .login-screen .sidebar ul > li.selected .conn-badge-auto,
+body.unfocused .login-screen .sidebar ul > li.selected .conn-badge-ro {
+  background: rgba(0, 0, 0, 0.08);
+  color: #333;
+}
 body.unfocused .main-screen > .sidebar, body.unfocused .login-screen .sidebar {
   background: #f3f3f3;
   border-right-color: #dfdfdf;
-}
-body.unfocused .login-screen .middle-window .header-tabs a.selected {
-  color: #000;
-  background: #e5e5e5;
-  border-top-color: #c8c8c8;
-  border-bottom-color: #a7a7a7;
-  border-left-color: #c1c1c1;
 }
 
 body.dark-mode #tabs {
@@ -6116,15 +6318,11 @@ body.dark-mode #tabs:after {
   background: #dbdbdb;
 }
 body.dark-mode .native-look {
-  background: #6c6b6d;
-  color: #e9e9e9;
-  border-color: #6c6b6d;
+  background: #58585c;
+  color: #f2f2f5;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 body.dark-mode .native-look:active {
   background: linear-gradient(to bottom, #417dec 0, #3a73de 80%);
   border-color: #75a4f2 #3e79e7 #3a73de #3e79e7;
-}
-body.dark-mode .add-connection.native-look {
-  background: #6c6b6d;
-  padding-left: 9px;
 }

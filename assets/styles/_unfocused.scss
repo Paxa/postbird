@@ -32,20 +32,18 @@ body.unfocused {
   .login-screen .sidebar ul > li.selected {
     background: $unfocus-list-item-bg;
     color: #212121;
+    .connection-icon {
+      color: #555;
+    }
+    .conn-badge-auto,
+    .conn-badge-ro {
+      background: rgba(0, 0, 0, 0.08);
+      color: #333;
+    }
   }
 
   .main-screen > .sidebar, .login-screen .sidebar {
     background: $unfocus-sidebar-bg;
     border-right-color: #dfdfdf;
-  }
-
-  .login-screen .middle-window .header-tabs {
-    a.selected {
-      color: #000;
-      background: #e5e5e5;
-      border-top-color: #c8c8c8;
-      border-bottom-color: #a7a7a7;
-      border-left-color: #c1c1c1;
-    }
   }
 }

@@ -108,11 +108,44 @@ class LoginScreen {
       var isSelected = name === this.connectionName;
       var line = dom.li({
         'data-auto-connect': params.auto_connect,
+        'data-read-only': params.read_only ? 'true' : 'false',
         'data-name': name,
         'role': 'option',
         'tabindex': '0',
         'aria-selected': isSelected ? 'true' : 'false'
-      }, name);
+      });
+
+      var iconWrap = document.createElement('span');
+      iconWrap.className = 'connection-icon';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      iconWrap.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><ellipse cx="8" cy="3.5" rx="5.5" ry="2.2" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 3.5v9c0 1.22 2.46 2.2 5.5 2.2s5.5-.98 5.5-2.2v-9" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 8c0 1.22 2.46 2.2 5.5 2.2s5.5-.98 5.5-2.2" stroke="currentColor" stroke-width="1.3"/></svg>';
+      line.appendChild(iconWrap);
+
+      var labelSpan = document.createElement('span');
+      labelSpan.className = 'connection-label';
+      labelSpan.textContent = name;
+      line.appendChild(labelSpan);
+
+      if (params.read_only || params.auto_connect) {
+        var badges = document.createElement('span');
+        badges.className = 'connection-badges';
+        if (params.read_only) {
+          var roBadge = document.createElement('span');
+          roBadge.className = 'conn-badge conn-badge-ro';
+          roBadge.textContent = 'RO';
+          roBadge.title = 'Read-only mode';
+          badges.appendChild(roBadge);
+        }
+        if (params.auto_connect) {
+          var autoBadge = document.createElement('span');
+          autoBadge.className = 'conn-badge conn-badge-auto';
+          autoBadge.textContent = 'AUTO';
+          autoBadge.title = 'Connect on start';
+          badges.appendChild(autoBadge);
+        }
+        line.appendChild(badges);
+      }
+
       if (isSelected) {
         line.classList.add('selected');
       }

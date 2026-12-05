@@ -3,7 +3,10 @@
     h4 Saved connections
     ul.connections(role="listbox", aria-label="Saved connections")
     .sidebar-footer
-      button.add-connection.native-look(type="button", exec="addNewConnection") Add
+      button.add-connection.native-look(type="button", exec="addNewConnection")
+        svg.add-icon(width="12", height="12", viewBox="0 0 12 12", fill="none", aria-hidden="true")
+          path(d="M6 1.75v8.5M1.75 6h8.5", stroke="currentColor", stroke-width="1.6", stroke-linecap="round")
+        span New Connection
 
   main.main-window
     .middle-window(active-part="standard")
@@ -15,12 +18,12 @@
         p
           label(for="login_name") Name
           input#login_name(name='connection_name', type='text', value='', placeholder='e.g. Local Dev, Staging', autocapitalize="none", autocorrect="off", spellcheck="false")
-        p
+        p.host-port-row
           label(for="login_host") Host
-          input#login_host(name='host', type='text', value='localhost', placeholder='localhost', autocapitalize="none", autocorrect="off", spellcheck="false")
-        p
-          label(for="login_port") Port
-          input#login_port(name='port', type='text', value='5432', placeholder='5432', autocapitalize="none", autocorrect="off", spellcheck="false")
+          span.host-port-fields
+            input#login_host(name='host', type='text', value='localhost', placeholder='localhost', autocapitalize="none", autocorrect="off", spellcheck="false")
+            label.inline-port-label(for="login_port") Port
+            input#login_port(name='port', type='text', value='5432', placeholder='5432', autocapitalize="none", autocorrect="off", spellcheck="false")
         p
           label(for="login_username") Username
           input#login_username(name='user', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
@@ -33,7 +36,7 @@
           input#login_database(name='database', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
 
         .extra-login-fields
-          p.form-row-offset
+          p.form-row-offset.ssh-toggle-row
             span.extra-fields-toggle
               != link_to("Connect via SSH Tunnel", '#', {exec: 'showExtraLogingFields', class: 'open-extra-fields'})
               != link_to("Hide SSH Tunnel options", '#', {exec: 'showExtraLogingFields', class: 'close-extra-fields'})
@@ -75,20 +78,20 @@
             button.native-look(type="button", exec="std_testConnection") Test Connection
           .buttons-right
             button.native-look(type="button", exec="std_saveAndConnect") Save & Connect
-            input.native-look(type="submit", value="Connect")
+            input.native-look.primary-action(type="submit", value="Connect")
 
       form#login-url-form.middle-window-content.postgres-url(role="tabpanel", aria-label="Connect URL", autocapitalize="none", autocorrect="off", spellcheck="false", autocomplete="off")
-        p
-          label(for="login_url_name") Name
+        .stacked-field
+          label.stacked-label(for="login_url_name") Name
           input#login_url_name(name='connection_name', type='text', value='', placeholder='e.g. Supabase Prod, Neon Dev', autocapitalize="none", autocorrect="off", spellcheck="false")
         .url-field
-          label.url-label(for="login_connect_url") Connection URL
+          .url-label-row
+            label.stacked-label.url-label(for="login_connect_url") Connection URL
+            .ssh-tunnel-info
+              = "SSH Tunnel"
+              small.help-icon(tabindex="0", role="note", aria-label="SSH Tunnel URL parameters example: postgres://remote.com?ssh_host=remote.com&ssh_user=optional&ssh_pass=optional&ssh_port=optional&ssh_key=optional", data-tooltip="Example:\n postgres://remote.com? ssh_host=remote.com &ssh_user=optional &ssh_pass=optional &ssh_port=optional &ssh_key=optional") ?
           textarea#login_connect_url.connection-url(name='connect_url' placeholder=`postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}` autocapitalize="none" autocorrect="off" spellcheck="false")
             = `postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}`
-
-        .ssh-tunnel-info
-          = "SSH Tunnel"
-          small.help-icon(tabindex="0", role="note", aria-label="SSH Tunnel URL parameters example: postgres://remote.com?ssh_host=remote.com&ssh_user=optional&ssh_pass=optional&ssh_port=optional&ssh_key=optional", data-tooltip="Example:\n postgres://remote.com? ssh_host=remote.com &ssh_user=optional &ssh_pass=optional &ssh_port=optional &ssh_key=optional") ?
 
         p.checkbox-row
           label.checkbox-label
@@ -105,4 +108,4 @@
             button.native-look(type="button", exec="url_testConnection") Test Connection
           .buttons-right
             button.native-look(type="button", exec="url_saveAndConnect") Save & Connect
-            input.native-look(type="submit", value="Connect")
+            input.native-look.primary-action(type="submit", value="Connect")
