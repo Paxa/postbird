@@ -68,41 +68,42 @@ electron.ipcRenderer.on('open-file', function(event, message) {
   console.log('open-file', event, message);
 });
 
-electron.ipcRenderer.on('open-url', function(event, url) {
-  CliUtil.resolveArg(url, (resultUrl) => {
-    console.log('CliUtil.resolveArg', resultUrl);
-    App.openConnection(resultUrl);
-  });
-});
-
 $(window).on('window-ready', () => {
   electron.ipcRenderer.send('main-window-ready', {});
 });
 
 require('./app/top_menu');
 
-var cliArgs = electronRemote.process.argv;
-// Skip argument parsing when running tests
-var isTestMode = cliArgs.some(arg => arg.includes('electron-mocha') || arg.includes('tests/') || arg.includes('test'));
-if (cliArgs.length > 2 && !isTestMode) {
-  var connectionStr = cliArgs[2];
-  if (connectionStr.startsWith("postgres://") || connectionStr.startsWith("postgresql://")) {
-    App.cliConnectString = connectionStr;
-  } else {
-    $u.alertError(`Can't recognize argument ${cliArgs[2]}`, {
-      detail: `Expected:\n  postgres://user@server/dbname \n  postgresql://user@server/dbname`
-    });
-  }
-}
-
 $(document).ready(function() {
   console.log("[DOCUMENT READY] Initializing App...");
-  try {
-    global.App.init();
-    console.log("[DOCUMENT READY] App.init() succeeded!");
-  } catch (err) {
-    console.error("[DOCUMENT READY ERROR in App.init]:", err);
-  }
+  (async function() {
+    let extraPendingUrls: string[] = [];
+    if (typeof window !== "undefined" && (window as any).__postbirdRpc?.getPendingOpenUrls) {
+      try {
+        const res = await Promise.race([
+          (window as any).__postbirdRpc.getPendingOpenUrls(),
+          new Promise<{ urls: string[] }>((resolve) => setTimeout(() => resolve({ urls: [] }), 1000)),
+        ]);
+        if (res && Array.isArray(res.urls) && res.urls.length > 0) {
+          global.App.cliConnectString = res.urls[0];
+          extraPendingUrls = res.urls.slice(1);
+        }
+      } catch {}
+    }
+    try {
+      global.App.init();
+      console.log("[DOCUMENT READY] App.init() succeeded!");
+    } catch (err) {
+      console.error("[DOCUMENT READY ERROR in App.init]:", err);
+    }
+    for (const url of extraPendingUrls) {
+      if (typeof (window as any).__postbirdOpenUrl === "function") {
+        (window as any).__postbirdOpenUrl(url);
+      } else if (global.App && typeof global.App.openConnection === "function") {
+        global.App.openConnection(url);
+      }
+    }
+  })();
   //renderHome();
   $(window).bind('resize', function () {
     global.App.setSizes();

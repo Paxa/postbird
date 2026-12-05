@@ -1,4 +1,5 @@
 import { Buffer } from "buffer";
+import { sanitizeIncomingPostgresUrl, isPostgresUrl } from "./host/open_url";
 
 window.Buffer = Buffer;
 (globalThis as any).Buffer = Buffer;
@@ -200,4 +201,20 @@ window.__postbirdMenuAction = (action: string) => {
       break;
     }
   }
+};
+
+window.__postbirdOpenUrl = (url: string) => {
+  if (!isPostgresUrl(url)) return false;
+  const sanitized = sanitizeIncomingPostgresUrl(url);
+
+  const app = window.App;
+  if (app && typeof app.openConnection === "function" && Array.isArray(app.tabs) && app.tabs.length > 0) {
+    app.openConnection(sanitized);
+    return true;
+  }
+  if (app) {
+    app.cliConnectString = sanitized;
+    return true;
+  }
+  return false;
 };

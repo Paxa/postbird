@@ -56,6 +56,7 @@ declare global {
     __postbirdGracefulQuit: any;
     __postbirdRpc: any;
     __postbirdMenuAction: any;
+    __postbirdOpenUrl: any;
     Connection: any;
   }
 }
@@ -73,6 +74,7 @@ declare module "electrobun/main" {
     getFrame(): any;
     isMaximized(): boolean;
     isFullScreen(): boolean;
+    activate?(): void;
   }
   export class ApplicationMenu {
     static setApplicationMenu(menu: any[]): void;
@@ -134,6 +136,12 @@ declare module "electrobun/main" {
     };
     onStatusChange(callback: ((entry: any) => void) | null): void;
   };
+  const Electrobun: {
+    events: {
+      on(event: string, handler: (e: any) => void): void;
+    };
+  };
+  export default Electrobun;
 }
 
 declare module "electrobun/view" {

@@ -7,4 +7,4 @@ Terminal=false
 Type=Application
 Categories=Development;Database;
 StartupWMClass=Postbird
-MimeType=application/x-postgresql;
+MimeType=application/x-postgresql;x-scheme-handler/postgres;x-scheme-handler/postgresql;

@@ -97,6 +97,9 @@ const electroview = new Electrobun.Electroview({ rpc });
   getSystemInfo: async () => {
     return await electroview.rpc!.request.getSystemInfo({});
   },
+  getPendingOpenUrls: async () => {
+    return await electroview.rpc!.request.getPendingOpenUrls({});
+  },
   logDevError: async (params: { type: string; message: string; stack?: string; detail?: string }) => {
     try {
       return await electroview.rpc!.request.logDevError({

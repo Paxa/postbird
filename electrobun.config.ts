@@ -6,6 +6,7 @@ export default {
 		name: "Postbird",
 		identifier: "org.paxa.postbird",
 		version: pkg.version,
+		urlSchemes: ["postgresql", "postgres"],
 	},
 	release: {
 		baseUrl: "https://github.com/Paxa/postbird/releases/latest/download",

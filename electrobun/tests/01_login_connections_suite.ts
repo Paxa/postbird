@@ -268,4 +268,35 @@ export async function runLoginConnectionsSuite(h: TestHarness) {
     assert(hostInput.attr("autocapitalize") === "none", "Host input should have autocapitalize='none'");
     assert(hostInput.attr("autocorrect") === "off", "Host input should have autocorrect='off'");
   });
+
+  await test("open-url: handles postgresql:// deep link via window.__postbirdOpenUrl and getPendingOpenUrls RPC", async () => {
+    assert(typeof window.__postbirdOpenUrl === "function", "window.__postbirdOpenUrl must be defined");
+    assert(
+      window.__postbirdRpc && typeof window.__postbirdRpc.getPendingOpenUrls === "function",
+      "getPendingOpenUrls RPC should be exposed"
+    );
+
+    const pending = await window.__postbirdRpc.getPendingOpenUrls();
+    assert(pending && Array.isArray(pending.urls), "getPendingOpenUrls should return { urls: [] }");
+
+    assert(window.__postbirdOpenUrl("http://example.com") === false, "Non-postgres URL should be rejected");
+
+    const initialTabsCount = window.App.tabs.length;
+    const username = window.process.env.USER || "pavel";
+    const testDb = window.process.env.POSTBIRD_TEST_DB || "postbird_test";
+    const deepLinkUrl = `postgresql://${username}@localhost:5432/${testDb}`;
+
+    const accepted = window.__postbirdOpenUrl(deepLinkUrl);
+    assert(accepted === true, "Valid postgresql:// URL should be accepted");
+
+    await waitFor(() => window.App.tabs.length > initialTabsCount, 5000);
+    assert(window.App.tabs.length > initialTabsCount, "New tab should open from postgresql:// URL");
+    assert(window.App.currentTab.instance.type === "db_screen", "Opened tab must be a DbScreen");
+
+    // Clean up opened tab
+    const openedIdx = window.App.activeTab;
+    if (openedIdx > 0) {
+      window.App.closeTab(openedIdx);
+    }
+  });
 }

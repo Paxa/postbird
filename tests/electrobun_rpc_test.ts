@@ -1378,6 +1378,94 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
     });
   });
 
+  describe('Open URL (postgresql:// & postgres:// scheme handling)', () => {
+    it('isPostgresUrl validates postgres:// and postgresql:// URLs case-insensitively', () => {
+      const { isPostgresUrl } = require('../electrobun/host/open_url');
+      assert.strictEqual(isPostgresUrl('postgresql://user:pass@localhost:5432/mydb'), true);
+      assert.strictEqual(isPostgresUrl('postgres://localhost/mydb'), true);
+      assert.strictEqual(isPostgresUrl('  POSTGRESQL://user@db.example.com/app  '), true);
+      assert.strictEqual(isPostgresUrl('http://example.com'), false);
+      assert.strictEqual(isPostgresUrl('file:///tmp/test.sql'), false);
+      assert.strictEqual(isPostgresUrl(''), false);
+      assert.strictEqual(isPostgresUrl(null), false);
+      assert.strictEqual(isPostgresUrl(undefined), false);
+    });
+
+    it('extractPostgresUrlsFromArgv extracts connection URLs while ignoring binary and flags', () => {
+      const { extractPostgresUrlsFromArgv } = require('../electrobun/host/open_url');
+      const urls = extractPostgresUrlsFromArgv([
+        '/Applications/Postbird.app/Contents/MacOS/Postbird',
+        '--some-flag',
+        'postgresql://alice@localhost:5432/app_dev',
+        '  postgres://bob@127.0.0.1/staging  ',
+        '/tmp/dump.sql',
+      ]);
+      assert.deepEqual(urls, [
+        'postgresql://alice@localhost:5432/app_dev',
+        'postgres://bob@127.0.0.1/staging',
+      ]);
+    });
+
+    it('createOpenUrlManager buffers and deduplicates cold-start URLs, strips ssh_key, and forwards warm-start URLs immediately', () => {
+      const { createOpenUrlManager, sanitizeIncomingPostgresUrl } = require('../electrobun/host/open_url');
+      assert.strictEqual(
+        sanitizeIncomingPostgresUrl('postgresql://u:p@ss@host:5432/db?sslmode=require&ssh_key=/Users/alice/.ssh/id_rsa&read_only=true'),
+        'postgresql://u:p@ss@host:5432/db?sslmode=require&read_only=true'
+      );
+      assert.strictEqual(
+        sanitizeIncomingPostgresUrl('postgresql://u@host:5432/db?SSH_KEY=/etc/passwd'),
+        'postgresql://u@host:5432/db'
+      );
+
+      const forwarded: string[] = [];
+      const manager = createOpenUrlManager({
+        forwardToWebview: (url: string) => forwarded.push(url),
+      });
+
+      assert.strictEqual(manager.isWebviewReady(), false);
+      assert.strictEqual(manager.handleIncomingUrl('http://ignored.example.com'), false);
+      assert.strictEqual(manager.handleIncomingUrl('  postgresql://user@localhost:5432/cold_db?ssh_key=/tmp/k  '), true);
+      // Duplicate cold-start URL (e.g. from both argv and open-url) should be deduplicated
+      assert.strictEqual(manager.handleIncomingUrl('postgresql://user@localhost:5432/cold_db'), true);
+      assert.strictEqual(manager.handleIncomingUrl('postgres://user@localhost:5432/cold_db_2'), true);
+      assert.strictEqual(manager.getPendingCount(), 2);
+      assert.deepEqual(forwarded, []);
+
+      // Webview finishes initializing and drains pending URLs
+      const pending = manager.consumePendingUrls();
+      assert.deepEqual(pending, [
+        'postgresql://user@localhost:5432/cold_db',
+        'postgres://user@localhost:5432/cold_db_2',
+      ]);
+      assert.strictEqual(manager.isWebviewReady(), true);
+      assert.strictEqual(manager.getPendingCount(), 0);
+      assert.deepEqual(manager.consumePendingUrls(), []);
+
+      // Subsequent warm-start open-url events forward immediately (including repeated opens)
+      assert.strictEqual(manager.handleIncomingUrl('postgresql://user@localhost:5432/warm_db?ssh_key=/tmp/secret'), true);
+      assert.strictEqual(manager.handleIncomingUrl('postgresql://user@localhost:5432/warm_db'), true);
+      assert.strictEqual(manager.handleIncomingUrl('file:///tmp/not-pg.sql'), false);
+      assert.deepEqual(forwarded, [
+        'postgresql://user@localhost:5432/warm_db',
+        'postgresql://user@localhost:5432/warm_db',
+      ]);
+    });
+
+    it('electrobun.config.ts registers postgresql and postgres URL schemes', () => {
+      const config = require('../electrobun.config').default;
+      assert.ok(Array.isArray(config.app.urlSchemes), 'app.urlSchemes must be an array');
+      assert.ok(config.app.urlSchemes.includes('postgresql'), 'urlSchemes must include postgresql');
+      assert.ok(config.app.urlSchemes.includes('postgres'), 'urlSchemes must include postgres');
+    });
+
+    it('postbird.desktop declares x-scheme-handler for postgres and postgresql', () => {
+      const nodeFs = require('fs');
+      const desktop = nodeFs.readFileSync(require('path').join(__dirname, '../build_files/postbird.desktop'), 'utf8');
+      assert.ok(desktop.includes('x-scheme-handler/postgres;'), 'desktop entry must declare x-scheme-handler/postgres');
+      assert.ok(desktop.includes('x-scheme-handler/postgresql;'), 'desktop entry must declare x-scheme-handler/postgresql');
+    });
+  });
+
   describe('lib/dialogs showMessageBox RPC', () => {
     it('dialogs.confirm routes through __postbirdRpc.showMessageBox and maps response 0/1 to boolean', async () => {
       const dialogs = require('../lib/dialogs');

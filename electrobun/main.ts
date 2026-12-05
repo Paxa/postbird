@@ -1,4 +1,4 @@
-import { ApplicationMenu, BrowserView, BrowserWindow, ContextMenu, Updater, Utils } from "electrobun/main";
+import Electrobun, { ApplicationMenu, BrowserView, BrowserWindow, ContextMenu, Updater, Utils } from "electrobun/main";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -17,6 +17,41 @@ import {
 import { spawnProcess, killProcess } from "./host/process_runner";
 import { setupApplicationMenu } from "./host/menu";
 import { checkForUpdates, installUpdate, isStoreManaged } from "./host/updater";
+import { createOpenUrlManager, extractPostgresUrlsFromArgv } from "./host/open_url";
+
+let mainWindow: BrowserWindow;
+
+const openUrlManager = createOpenUrlManager({
+  forwardToWebview: (url: string) => {
+    try {
+      if (mainWindow && typeof (mainWindow as any).activate === "function") {
+        (mainWindow as any).activate();
+      }
+      if (mainWindow && mainWindow.webview) {
+        mainWindow.webview.executeJavascript(
+          `window.__postbirdOpenUrl && window.__postbirdOpenUrl(${JSON.stringify(url)})`
+        );
+      }
+    } catch (err) {
+      console.error("[Open URL Forward Error]", err);
+    }
+  },
+});
+
+if (Electrobun?.events && typeof Electrobun.events.on === "function") {
+  Electrobun.events.on("open-url", (e: any) => {
+    const url = e?.data?.url ?? e?.url;
+    if (url) {
+      console.log("[Open URL] Received open-url event");
+      openUrlManager.handleIncomingUrl(url);
+    }
+  });
+}
+
+for (const cliUrl of extractPostgresUrlsFromArgv(process.argv)) {
+  console.log("[Open URL] Queued CLI connection URL from process.argv");
+  openUrlManager.handleIncomingUrl(cliUrl);
+}
 
 const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
   maxRequestTime: 300000, // 5 minutes (prevents timeout on long AI prompts, queries, and dump/restore)
@@ -255,6 +290,10 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
         return { platform, arch, release, osVersion };
       },
 
+      getPendingOpenUrls: async () => {
+        return { urls: openUrlManager.consumePendingUrls() };
+      },
+
       showContextMenu: async ({ items }) => {
         // Linux showContextMenu is unsupported in Electrobun, and UI tests need DOM-queryable menus
         if (process.platform === "linux" || process.env.POSTBIRD_TEST_UI === "true") {
@@ -347,8 +386,6 @@ process.on("unhandledRejection", (reason: any) => {
     stack: reason && reason.stack ? reason.stack : undefined,
   });
 });
-
-let mainWindow: BrowserWindow;
 
 let storeManaged = false;
 try {

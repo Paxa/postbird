@@ -162,6 +162,10 @@ export type PostbirdRPC = {
         params: Record<string, never>;
         response: { platform: string; arch: string; release: string; osVersion: string };
       };
+      getPendingOpenUrls: {
+        params: Record<string, never>;
+        response: { urls: string[] };
+      };
     };
     messages: Record<string, never>;
   }>;

@@ -513,6 +513,48 @@ export async function runUITests() {
     await dbScreen.connection.query("DROP TABLE IF EXISTS test_struct_cols CASCADE;");
   });
 
+  await test("structure tab: scrolls vertically to view Indexes & Constraints on tables with many columns", async () => {
+    await dbScreen.connection.query("DROP TABLE IF EXISTS test_struct_many_cols CASCADE;");
+    const colDefs = Array.from({ length: 40 }, (_, i) => `col_${i + 1} text`).join(", ");
+    await dbScreen.connection.query(`CREATE TABLE test_struct_many_cols (id serial primary key, ${colDefs}, CONSTRAINT chk_id_pos CHECK (id > 0));`);
+
+    try {
+      await dbScreen.tableSelected("public", "test_struct_many_cols", "structure");
+      const structPane = dbScreen.view.tabContent("structure");
+
+      await waitFor(() => {
+        const text = structPane.text();
+        return text.includes("col_40") && text.includes("chk_id_pos");
+      }, 4000);
+
+      const structEl = structPane[0] as HTMLElement;
+      const overflowY = window.getComputedStyle(structEl).overflowY;
+      assert(overflowY === "auto" || overflowY === "scroll",
+        `Structure pane should allow vertical scrolling (got overflowY: ${overflowY})`);
+      assert(structEl.scrollHeight > structEl.clientHeight,
+        `Structure pane with 40 columns should overflow vertically (scrollHeight: ${structEl.scrollHeight}, clientHeight: ${structEl.clientHeight})`);
+
+      structEl.scrollTop = structEl.scrollHeight;
+      assert(structEl.scrollTop > 0,
+        `Structure pane should scroll to reveal Indexes & Constraints (scrollTop: ${structEl.scrollTop})`);
+
+      const main = document.querySelector(".main-screen > .main") as HTMLElement;
+      if (main) {
+        assert(main.scrollHeight <= main.clientHeight + 1,
+          `.main pane should not vertically scroll (scrollHeight: ${main.scrollHeight}, clientHeight: ${main.clientHeight})`);
+      }
+
+      for (const tabName of ["info", "procedures", "users"]) {
+        const tabEl = dbScreen.view.tabContent(tabName)[0] as HTMLElement;
+        const tabOverflowY = window.getComputedStyle(tabEl).overflowY;
+        assert(tabOverflowY === "auto" || tabOverflowY === "scroll",
+          `${tabName} pane should allow vertical scrolling (got overflowY: ${tabOverflowY})`);
+      }
+    } finally {
+      await dbScreen.connection.query("DROP TABLE IF EXISTS test_struct_many_cols CASCADE;");
+    }
+  });
+
   // =================================================================
   // 7. SIDEBAR / LEFT MENU TESTS
   // =================================================================
