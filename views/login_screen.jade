@@ -1,16 +1,17 @@
 .login-screen
-  .sidebar
+  aside.sidebar(aria-label="Saved connections")
     h4 Saved connections
-    ul.connections
-    button.add-connection.native-look(exec="addNewConnection") Add
+    ul.connections(role="listbox", aria-label="Saved connections")
+    .sidebar-footer
+      button.add-connection.native-look(type="button", exec="addNewConnection") Add
 
-  .main-window
+  main.main-window
     .middle-window(active-part="standard")
-      .header-tabs
-        != link_to("Standard", '#', {exec: 'showStandardPane', class: 'login-with-password selected'})
-        != link_to("Connect URL", '#', {exec: 'showUrlPane', class: 'enter-postgres-url'})
+      .header-tabs(role="tablist", aria-label="Connection mode")
+        != link_to("Standard", '#', {exec: 'showStandardPane', class: 'login-with-password selected', role: 'tab', 'aria-selected': 'true', 'aria-controls': 'login-standard-form'})
+        != link_to("Connect URL", '#', {exec: 'showUrlPane', class: 'enter-postgres-url', role: 'tab', 'aria-selected': 'false', 'aria-controls': 'login-url-form'})
 
-      form.middle-window-content.standard(autocapitalize="none", autocorrect="off", spellcheck="false", autocomplete="off")
+      form#login-standard-form.middle-window-content.standard(role="tabpanel", aria-label="Standard connection", autocapitalize="none", autocorrect="off", spellcheck="false", autocomplete="off")
         p
           label(for="login_name") Name
           input#login_name(name='connection_name', type='text', value='', placeholder='e.g. Local Dev, Staging', autocapitalize="none", autocorrect="off", spellcheck="false")
@@ -32,15 +33,15 @@
           input#login_database(name='database', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
 
         .extra-login-fields
-          p
-            label
-            label
+          p.form-row-offset
+            span.extra-fields-toggle
               != link_to("Connect via SSH Tunnel", '#', {exec: 'showExtraLogingFields', class: 'open-extra-fields'})
               != link_to("Hide SSH Tunnel options", '#', {exec: 'showExtraLogingFields', class: 'close-extra-fields'})
           p.extra-field
             label(for="login_query") Start Query
-            input#login_query(name='sql_query', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
-            small.help-icon(data-tooltip="This query will run every time you connect to database.\nExample:\nSET timezone = '+02'") ?
+            span.field-with-help
+              input#login_query(name='sql_query', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
+              small.help-icon(tabindex="0", role="note", aria-label="Start Query help: This query will run every time you connect to database. Example: SET timezone = '+02'", data-tooltip="This query will run every time you connect to database.\nExample:\nSET timezone = '+02'") ?
           p.extra-field
             label(for="ssh_host") SSH Host
             input#ssh_host(name='ssh_host', type='text', value='', autocapitalize="none", autocorrect="off", spellcheck="false")
@@ -57,15 +58,13 @@
             label(for="ssh_key") SSH Key
             input#ssh_key(name='ssh_key', type='text', value='', placeholder='key.pem', autocapitalize="none", autocorrect="off", spellcheck="false")
 
-        p
-          label
-          label
+        p.form-row-offset.checkbox-row
+          label.checkbox-label
             input(name='auto_connect', type='checkbox', value='1')
             = "Connect on start"
 
-        p
-          label
-          label
+        p.form-row-offset.checkbox-row
+          label.checkbox-label
             input(name='read_only', type='checkbox', value='1')
             = "Read-only mode"
 
@@ -73,40 +72,37 @@
 
         .buttons
           .buttons-left
-            button.native-look(exec="std_testConnection") Test Connection
+            button.native-look(type="button", exec="std_testConnection") Test Connection
           .buttons-right
-            button.native-look(exec="std_saveAndConnect") Save & Connect
-            input.native-look(type="submit", value="Connect", autofocus=true)
+            button.native-look(type="button", exec="std_saveAndConnect") Save & Connect
+            input.native-look(type="submit", value="Connect")
 
-      form.middle-window-content.postgres-url(autocapitalize="none", autocorrect="off", spellcheck="false", autocomplete="off")
+      form#login-url-form.middle-window-content.postgres-url(role="tabpanel", aria-label="Connect URL", autocapitalize="none", autocorrect="off", spellcheck="false", autocomplete="off")
         p
           label(for="login_url_name") Name
           input#login_url_name(name='connection_name', type='text', value='', placeholder='e.g. Supabase Prod, Neon Dev', autocapitalize="none", autocorrect="off", spellcheck="false")
-        textarea.connection-url(name='connect_url' placeholder=`postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}` autocapitalize="none" autocorrect="off" spellcheck="false")
-          = `postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}`
+        .url-field
+          label.url-label(for="login_connect_url") Connection URL
+          textarea#login_connect_url.connection-url(name='connect_url' placeholder=`postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}` autocapitalize="none" autocorrect="off" spellcheck="false")
+            = `postgres://${process.env.USER || 'user'}@localhost/${process.env.USER || 'dbname'}`
 
         .ssh-tunnel-info
           = "SSH Tunnel"
-          small.help-icon(data-tooltip="Example:\n postgres://remote.com? ssh_host=remote.com &ssh_user=optional &ssh_pass=optional &ssh_port=optional &ssh_key=optional") ?
+          small.help-icon(tabindex="0", role="note", aria-label="SSH Tunnel URL parameters example: postgres://remote.com?ssh_host=remote.com&ssh_user=optional&ssh_pass=optional&ssh_port=optional&ssh_key=optional", data-tooltip="Example:\n postgres://remote.com? ssh_host=remote.com &ssh_user=optional &ssh_pass=optional &ssh_port=optional &ssh_key=optional") ?
 
-        p
-          label
-          label
+        p.checkbox-row
+          label.checkbox-label
             input(name='auto_connect', type='checkbox', value='1')
             = "Connect on start"
 
-        p
-          label
-          label
+        p.checkbox-row
+          label.checkbox-label
             input(name='read_only', type='checkbox', value='1')
             = "Read-only mode"
 
         .buttons
           .buttons-left
-            button.native-look(exec="url_testConnection") Test Connection
+            button.native-look(type="button", exec="url_testConnection") Test Connection
           .buttons-right
-            button.native-look(exec="url_saveAndConnect") Save & Connect
-            input.native-look(type="submit", value="Connect", autofocus=true)
-
-    //- footer
-    //-   a.go-to-help Get Postgres
+            button.native-look(type="button", exec="url_saveAndConnect") Save & Connect
+            input.native-look(type="submit", value="Connect")

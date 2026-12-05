@@ -51,12 +51,13 @@ $mac-button-shadow: 0 1px 1px rgba(0,0,0,.06);
   box-shadow: $mac-button-shadow;
 
   &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
     box-shadow: none;
-    outline-color: rgb(91, 157, 217);
-    outline-offset: -2px;
-    outline-radius: 16px;
-    outline-style: auto;
-    outline-width: 4.75;
+    outline: auto;
+    outline-offset: 0;
   }
 
   &:active {

@@ -142,12 +142,17 @@ small.help-icon {
     visibility: hidden;
     opacity: 0;
   }
-  &:hover {
+  &:hover,
+  &:focus-visible {
+    outline: auto;
     &:after {
       visibility: visible;
       opacity: 1;
       transition: all 0.2s;
     }
+  }
+  &:hover:not(:focus-visible) {
+    outline: none;
   }
 }
 

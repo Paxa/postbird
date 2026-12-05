@@ -81,14 +81,14 @@ class LoginScreen {
   }
 
   showStandardPane () {
-    this.content.find('.header-tabs a').removeClass('selected');
-    this.content.find('.header-tabs .login-with-password').addClass('selected');
+    this.content.find('.header-tabs a').removeClass('selected').attr('aria-selected', 'false');
+    this.content.find('.header-tabs .login-with-password').addClass('selected').attr('aria-selected', 'true');
     this.showPart('standard');
   }
 
   showUrlPane () {
-    this.content.find('.header-tabs a').removeClass('selected');
-    this.content.find('.header-tabs .enter-postgres-url').addClass('selected');
+    this.content.find('.header-tabs a').removeClass('selected').attr('aria-selected', 'false');
+    this.content.find('.header-tabs .enter-postgres-url').addClass('selected').attr('aria-selected', 'true');
     this.showPart('postgres-url');
   }
 
@@ -105,13 +105,38 @@ class LoginScreen {
     this.savedConnections = Model.SavedConn.savedConnections();
 
     ObjectKit.forEach(this.savedConnections, (name, params) => {
+      var isSelected = name === this.connectionName;
       var line = dom.li({
         'data-auto-connect': params.auto_connect,
-        'data-name': name
+        'data-name': name,
+        'role': 'option',
+        'tabindex': '0',
+        'aria-selected': isSelected ? 'true' : 'false'
       }, name);
-      if (name === this.connectionName) {
-        $u(line).addClass('selected');
+      if (isSelected) {
+        line.classList.add('selected');
       }
+
+      line.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.connectionSelected(name);
+          this.submitCurrentForm();
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          this.connectionSelected(name);
+        } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          var sibling = (e.key === 'ArrowDown' ? line.nextElementSibling : line.previousElementSibling) as HTMLElement | null;
+          if (sibling) {
+            var siblingName = sibling.getAttribute('data-name');
+            if (siblingName) {
+              this.connectionSelected(siblingName);
+              sibling.focus();
+            }
+          }
+        }
+      });
 
       $u.contextMenu(line, {
         "Fill form with ...": () => { this.fillForm(params) },
@@ -148,8 +173,8 @@ class LoginScreen {
     var params = this.savedConnections[name];
     var line = this.connections.find(`[data-name='${name}']`);
 
-    this.connections.find('.selected').removeClass('selected');
-    $u(line).addClass('selected');
+    this.connections.find('.selected').removeClass('selected').attr('aria-selected', 'false');
+    $u(line).addClass('selected').attr('aria-selected', 'true');
     this.connectionName = name;
     this.fillForm(params);
     if (params.type == 'url') {
@@ -171,7 +196,7 @@ class LoginScreen {
   }
 
   addNewConnection () {
-    this.connections.find('.selected').removeClass('selected');
+    this.connections.find('.selected').removeClass('selected').attr('aria-selected', 'false');
     this.connectionName = "**new**";
     this.showStandardPane();
     this.fillForm({connection_name: "", host: "localhost", user: "", password: "", database: "", port: ""});

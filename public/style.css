@@ -312,12 +312,12 @@ body {
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
 }
 .native-look:focus {
+  outline: none;
+}
+.native-look:focus-visible {
   box-shadow: none;
-  outline-color: rgb(91, 157, 217);
-  outline-offset: -2px;
-  outline-radius: 16px;
-  outline-style: auto;
-  outline-width: 4.75;
+  outline: auto;
+  outline-offset: 0;
 }
 .native-look:active {
   background-color: #ddd;
@@ -327,30 +327,40 @@ body {
 
 .login-screen {
   background: #f6f6f6;
+  display: flex;
   height: 100%;
   margin: 0;
   position: relative;
   overflow: hidden;
 }
 .login-screen .main-window {
-  padding-left: 20%;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 20px 24px;
 }
 .login-screen .middle-window {
   background: #eaeaea;
   border-radius: 5px;
   border: 1px solid #e3e3e3;
   border-top: 1px solid #dfdfdf;
+  box-sizing: border-box;
   font-size: 13px;
-  width: 350px;
-  margin: 40px auto 0;
-  margin-top: calc(50vh - 198px);
+  width: min(390px, 100%);
+  margin: auto 0;
   padding: 16px 20px;
 }
 .login-screen .middle-window .header-tabs {
   position: relative;
   top: -27px;
+  margin-bottom: -8px;
   border-radius: 4px;
-  height: 19px;
+  height: 21px;
   width: 100%;
   text-align: center;
 }
@@ -363,7 +373,7 @@ body {
   border-right: none;
   font-size: 12px;
   line-height: 20px;
-  height: 19px;
+  height: 20px;
   padding: 0 11px;
   color: #000;
   vertical-align: top;
@@ -372,6 +382,11 @@ body {
 .login-screen .middle-window .header-tabs a:hover {
   cursor: default;
   text-decoration: none;
+}
+.login-screen .middle-window .header-tabs a:focus-visible {
+  outline: auto;
+  position: relative;
+  z-index: 1;
 }
 .login-screen .middle-window .header-tabs a:first-child {
   border-top-left-radius: 4px;
@@ -384,28 +399,47 @@ body {
   border-right: 1px solid #c1c1c1;
 }
 .login-screen .middle-window .header-tabs a.selected {
-  background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAmCAIAAACK3mZQAAAATUlEQVQIHQXBwQHCABDDsJz3ZqcOxw/iVOLzfNnCcvwd4dBDhzl01KHBhDa4oNANDXq48OuYwQUNXbChCemhRzduh44O5uhCEjTcwrYXfElK9rAH9acAAAAASUVORK5CYII=");
-  background-size: contain;
-  color: white;
-  border-top: 1px solid #719fec;
-  border-bottom: 1px solid #3359ed;
+  background: linear-gradient(to bottom, #3b7be6 0%, #2065d9 100%);
+  color: #fff;
+  border-top: 1px solid #3b7be6;
+  border-bottom: 1px solid #1b54b8;
   border-left-color: transparent;
 }
 .login-screen .middle-window .header-tabs a:last-child.selected {
-  border-right: 1px solid #4c77ec;
+  border-right: 1px solid #1b54b8;
 }
 .login-screen .middle-window .header-tabs a:first-child.selected {
-  border-left: 1px solid #4c77ec;
+  border-left: 1px solid #1b54b8;
 }
 .login-screen .middle-window p {
-  margin: 12px 0;
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  column-gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.login-screen .middle-window p.form-row-offset > * {
+  grid-column: 2;
+}
+.login-screen .middle-window p.checkbox-row {
+  margin: 6px 0;
+}
+.login-screen .middle-window .field-with-help {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.login-screen .middle-window .field-with-help input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .login-screen .middle-window .buttons, .login-screen .middle-window p.buttons {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 18px;
-  margin-bottom: 1px;
+  margin-top: 16px;
+  margin-bottom: 0;
   padding-top: 4px;
 }
 .login-screen .middle-window .buttons .buttons-left, .login-screen .middle-window p.buttons .buttons-left {
@@ -413,17 +447,11 @@ body {
   align-items: center;
   gap: 8px;
 }
-.login-screen .middle-window .buttons .buttons-left > * + *, .login-screen .middle-window p.buttons .buttons-left > * + * {
-  margin-left: 8px;
-}
 .login-screen .middle-window .buttons .buttons-right, .login-screen .middle-window p.buttons .buttons-right {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
-}
-.login-screen .middle-window .buttons .buttons-right > * + *, .login-screen .middle-window p.buttons .buttons-right > * + * {
-  margin-left: 8px;
 }
 .login-screen .middle-window .buttons button, .login-screen .middle-window p.buttons button {
   display: none;
@@ -431,30 +459,24 @@ body {
 .login-screen .middle-window input[type=text], .login-screen .middle-window input[type=password], .login-screen .middle-window input[type=email], .login-screen .middle-window input[type=number], .login-screen .middle-window input[type=url] {
   font-size: 12px;
   line-height: 18px;
-  padding: 1px 4px;
-  width: 186px;
-}
-.login-screen .middle-window button {
-  height: 21px;
+  padding: 2px 6px;
+  width: 100%;
+  box-sizing: border-box;
 }
 .login-screen .middle-window label {
   line-height: 22px;
-  margin-right: 8px;
-  display: inline-block;
-  vertical-align: top;
-  width: 88px;
   text-align: right;
 }
-.login-screen .middle-window label + label {
-  width: auto;
+.login-screen .middle-window label.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
-.login-screen .middle-window label + label input[type=checkbox] {
-  margin-left: 0;
-  position: relative;
-  top: -1px;
-  vertical-align: middle;
+.login-screen .middle-window label.checkbox-label input[type=checkbox] {
+  margin: 0;
 }
 .login-screen .middle-window .extra-login-fields p.extra-field {
   display: none;
@@ -466,9 +488,6 @@ body {
   cursor: pointer;
   user-select: none;
 }
-.login-screen .middle-window.extra-login-fields-open, .login-screen .middle-window[active-part=standard].extra-login-fields-open {
-  margin-top: calc(50vh - 275px);
-}
 .login-screen .middle-window.extra-login-fields-open .close-extra-fields, .login-screen .middle-window[active-part=standard].extra-login-fields-open .close-extra-fields {
   display: inline !important;
 }
@@ -476,7 +495,7 @@ body {
   display: none !important;
 }
 .login-screen .middle-window.extra-login-fields-open .extra-login-fields p.extra-field, .login-screen .middle-window[active-part=standard].extra-login-fields-open .extra-login-fields p.extra-field {
-  display: block !important;
+  display: grid !important;
 }
 .login-screen .middle-window-content {
   display: none;
@@ -484,82 +503,42 @@ body {
 .login-screen .middle-window-content.standard {
   display: block;
 }
-.login-screen .heroku-oauth ul.steps {
-  padding-left: 13px;
+.login-screen .middle-window-content.postgres-url .url-field {
+  margin: 12px 0 8px;
 }
-.login-screen .heroku-oauth ul.steps li {
-  position: relative;
-  line-height: 24px;
-}
-.login-screen .heroku-oauth ul.steps li:before {
-  content: "";
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 6px;
-  background: #999;
-  left: -12px;
-  top: 9px;
-}
-.login-screen .heroku-oauth ul.steps li.started:before {
-  background: orange;
-}
-.login-screen .heroku-oauth ul.steps li.done:before {
-  background: green;
-}
-.login-screen .heroku-oauth ul.apps {
-  margin: 10px 0;
-  border-top: 1px solid #c5c5c5;
-  max-height: 200px;
-  overflow-y: auto;
-  background: #fff;
-}
-.login-screen .heroku-oauth ul.apps > li {
-  padding: 2px 8px 2px 8px;
-  position: relative;
-}
-.login-screen .heroku-oauth ul.apps > li.selected {
-  background: #2065d9;
-  color: white;
-}
-.login-screen .heroku-oauth ul.apps li {
-  padding: 3px 10px;
-  border-bottom: 1px solid #ccc;
-}
-.login-screen .heroku-oauth ul.apps li button {
-  margin-left: 11px;
-  height: 20px;
-  line-height: 16px;
-}
-.login-screen .heroku-oauth ul.apps li span {
-  line-height: 24px;
-  font-weight: bold;
-}
-.login-screen .heroku-oauth ul.apps li:hover {
-  background: rgba(255, 255, 255, 0.4);
+.login-screen .middle-window-content.postgres-url label.url-label {
+  display: block;
+  text-align: left;
+  margin-bottom: 4px;
 }
 .login-screen .middle-window-content.postgres-url textarea {
   width: 100%;
   min-height: 80px;
-  margin-top: -10px;
-  padding: 5px;
+  padding: 6px;
   box-sizing: border-box;
   font-size: 12px;
   font-family: Consolas, "Liberation Mono", Menlo, Monaco, Lucida Console, Courier New, monospace, serif;
 }
 .login-screen .middle-window-content.postgres-url .ssh-tunnel-info {
-  text-align: center;
-  margin-bottom: -8px;
-  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+.login-screen .middle-window-content.postgres-url p.checkbox-row {
+  display: block;
+  margin: 6px 0;
 }
 .login-screen .sidebar {
   background: #ededee;
   border-right: 1px solid #dadbd7;
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 20%;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: clamp(190px, 22%, 280px);
+  height: 100%;
+  box-sizing: border-box;
 }
 .login-screen .sidebar h4 {
   font-size: 13px;
@@ -570,28 +549,48 @@ body {
   border-bottom: 1px dotted #abc;
   user-select: none;
   cursor: default;
+  flex: 0 0 auto;
 }
-.login-screen .sidebar ul > li {
+.login-screen .sidebar ul.connections > li {
   padding: 2px 8px 2px 8px;
   position: relative;
 }
-.login-screen .sidebar ul > li.selected {
+.login-screen .sidebar ul.connections > li.selected {
   background: #2065d9;
   color: white;
 }
-.login-screen .sidebar ul li[data-auto-connect=true]:after {
+.login-screen .sidebar ul.connections {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.login-screen .sidebar ul.connections > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: default;
+}
+.login-screen .sidebar ul.connections > li:focus-visible {
+  outline: auto;
+  outline-offset: -2px;
+}
+.login-screen .sidebar ul.connections li[data-auto-connect=true]:after {
   content: "AUTO";
   font-size: 9px;
-  display: inline-block;
-  vertical-align: middle;
-  float: right;
+  flex-shrink: 0;
   background: rgba(89, 216, 174, 0.42);
   line-height: 9px;
-  padding: 2px;
-  margin-top: 2.5px;
+  padding: 2px 4px;
+  border-radius: 2px;
 }
-.login-screen .sidebar ul li[data-auto-connect=true].selected:after {
+.login-screen .sidebar ul.connections li[data-auto-connect=true].selected:after {
   background: rgba(30, 165, 120, 0.9);
+}
+.login-screen .sidebar .sidebar-footer {
+  flex: 0 0 auto;
+  padding: 10px 8px;
+  border-top: 1px solid #ddddd9;
 }
 .login-screen .sidebar button.add-connection {
   padding-left: 28px;
@@ -600,17 +599,6 @@ body {
   background-repeat: no-repeat;
   background-position: 7px 2px;
   background-size: 15px 15px;
-  margin: 12px 0 0 8px;
-}
-.login-screen footer {
-  text-align: center;
-  margin-top: 3%;
-}
-.login-screen footer a {
-  text-decoration: underline;
-}
-.login-screen footer .login-with-password {
-  display: none;
 }
 
 .main-screen {
@@ -672,6 +660,9 @@ body {
 }
 .main-screen > .main .window-content.active {
   display: block;
+}
+.main-screen > .main .window-content.structure, .main-screen > .main .window-content.procedures, .main-screen > .main .window-content.info, .main-screen > .main .window-content.users {
+  overflow: auto;
 }
 .main-screen > .main .window-content.structure.active, .main-screen > .main .window-content.procedures.active, .main-screen > .main .window-content.info.active, .main-screen > .main .window-content.extensions.active, .main-screen > .main .window-content.query.active, .main-screen > .main .window-content.users.active {
   margin-bottom: -25px;
@@ -1603,6 +1594,7 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
 .window-content.structure {
   padding: 9px;
   box-sizing: border-box;
+  overflow: auto;
 }
 .window-content.structure .indexes-list-table {
   margin-bottom: 10px;
@@ -1861,6 +1853,7 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
   height: 100%;
   box-sizing: border-box;
   padding: 9px;
+  overflow: auto;
 }
 .window-content.users .rescol-wrapper {
   height: auto;
@@ -3116,6 +3109,7 @@ body.dark-mode .window-content.query .query-ai-panel .result .status.is-error .s
 .window-content.procedures {
   padding: 9px;
   box-sizing: border-box;
+  overflow: auto;
 }
 .window-content.procedures h4 {
   margin-bottom: 12px;
@@ -4323,10 +4317,16 @@ small.help-icon:after {
   visibility: hidden;
   opacity: 0;
 }
-small.help-icon:hover:after {
+small.help-icon:hover, small.help-icon:focus-visible {
+  outline: auto;
+}
+small.help-icon:hover:after, small.help-icon:focus-visible:after {
   visibility: visible;
   opacity: 1;
   transition: all 0.2s;
+}
+small.help-icon:hover:not(:focus-visible) {
+  outline: none;
 }
 
 .docs-link {
