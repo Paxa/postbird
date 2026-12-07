@@ -1734,6 +1734,126 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
       assert.deepEqual(violations, [], `Found native browser dialog calls in app/:\n${violations.join('\n')}`);
     });
   });
+
+  describe('SQL File Drop & Load into Query Editor', () => {
+    it('Query pane disables CodeMirror built-in dragDrop to prevent duplicate drop handling', () => {
+      const nodeFs = require('fs');
+      const nodePath = require('path');
+      const querySrc = nodeFs.readFileSync(nodePath.join(__dirname, '../app/views/panes/query.ts'), 'utf8');
+      assert(querySrc.includes('dragDrop: false'), 'CodeMirror config in query.ts must set dragDrop: false');
+    });
+
+    it('ImportController.loadIntoQueryEditor reads via RPC, strips temp drop prefix, closes dialog, and opens query tab', async () => {
+      const ImportController = require('../app/controllers/import_controller');
+      let rpcCall: any = null;
+      (window as any).__postbirdRpc = {
+        readFile: async (params: any) => {
+          rpcCall = params;
+          return { success: true, content: 'SELECT * FROM orders;', size: 21 };
+        },
+      };
+
+      let dialogClosed = false;
+      let shownTab = '';
+      let openedSql = '';
+      let openedLabel = '';
+
+      const prevApp = (global as any).App;
+      (global as any).App = {
+        currentTab: {
+          instance: {
+            type: 'db_screen',
+            view: {
+              showTab: (tab: string) => {
+                shownTab = tab;
+              },
+              queryPane: {
+                openSqlInNewTab: (sql: string, label?: string) => {
+                  openedSql = sql;
+                  openedLabel = label || '';
+                },
+              },
+            },
+          },
+        },
+      };
+
+      try {
+        const ctrl = new ImportController();
+        ctrl.filename = '/tmp/postbird-drop-1733552345678-check_user_orders.sql';
+        ctrl.dialog = { close: () => { dialogClosed = true; } };
+
+        await ctrl.loadIntoQueryEditor();
+
+        assert.strictEqual(rpcCall.filePath, '/tmp/postbird-drop-1733552345678-check_user_orders.sql');
+        assert.strictEqual(typeof rpcCall.maxBytes, 'number');
+        assert.strictEqual(dialogClosed, true, 'Import dialog should close');
+        assert.strictEqual(shownTab, 'query', 'Should switch to query tab');
+        assert.strictEqual(openedSql, 'SELECT * FROM orders;');
+        assert.strictEqual(openedLabel, 'check_user_orders.sql');
+      } finally {
+        (global as any).App = prevApp;
+      }
+    });
+
+    it('ImportController.loadIntoQueryEditor confirms before loading large files', async () => {
+      const ImportController = require('../app/controllers/import_controller');
+      const rpcCalls: any[] = [];
+      (window as any).__postbirdRpc = {
+        readFile: async (params: any) => {
+          rpcCalls.push(params);
+          if (params.maxBytes) {
+            return { success: false, tooLarge: true, size: 10 * 1024 * 1024 };
+          }
+          return { success: true, content: '-- big dump', size: 10 * 1024 * 1024 };
+        },
+      };
+
+      let confirmCalled = false;
+      let dialogClosed = false;
+      let openedSql = '';
+
+      const prevApp = (global as any).App;
+      const prevU = (global as any).$u;
+      (global as any).$u = {
+        ...prevU,
+        confirm: async () => {
+          confirmCalled = true;
+          return false; // user cancels
+        },
+        alert: () => {},
+      };
+      (global as any).App = {
+        currentTab: {
+          instance: {
+            type: 'db_screen',
+            view: {
+              showTab: () => {},
+              queryPane: {
+                openSqlInNewTab: (sql: string) => { openedSql = sql; },
+              },
+            },
+          },
+        },
+      };
+
+      try {
+        const ctrl = new ImportController();
+        ctrl.filename = '/Users/pavel/big_dump.sql';
+        ctrl.dialog = { close: () => { dialogClosed = true; } };
+
+        await ctrl.loadIntoQueryEditor();
+
+        assert.strictEqual(confirmCalled, true, 'Should prompt user for large file');
+        assert.strictEqual(rpcCalls.length, 1, 'Should not retry readFile when user cancels');
+        assert.strictEqual(dialogClosed, false, 'Should keep Import dialog open when user cancels');
+        assert.strictEqual(openedSql, '');
+      } finally {
+        (global as any).App = prevApp;
+        (global as any).$u = prevU;
+      }
+    });
+  });
 });
 
 export {};

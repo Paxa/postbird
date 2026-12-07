@@ -41,7 +41,7 @@
       z-index: 20;
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-end;
       gap: 4px;
       padding: 4px;
       border-radius: 16px;
@@ -55,6 +55,20 @@
       &:hover {
         opacity: 1;
         background: rgba(230, 230, 230, 0.75);
+      }
+
+      &.has-labels {
+        background: transparent;
+        border-color: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        padding: 0;
+        opacity: 0.75;
+
+        &:hover {
+          opacity: 1;
+          background: transparent;
+        }
       }
 
       .query-bubble {
@@ -71,9 +85,46 @@
         padding: 0;
         cursor: pointer;
         transition: all 0.15s ease;
+        text-decoration: none;
+
+        &.has-label {
+          width: auto;
+          min-width: 22px;
+          max-width: 210px;
+          border-radius: 11px;
+          padding: 0 8px 0 3px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          background: rgba(255, 255, 255, 0.85);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+
+          .query-bubble-index {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.08);
+            font-size: 10px;
+            font-weight: 700;
+            flex-shrink: 0;
+          }
+
+          .query-bubble-label {
+            font-size: 11px;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 20px;
+          }
+        }
 
         &:hover {
-          transform: scale(1.08);
+          transform: scale(1.04);
           background: #ffffff;
           color: #111;
           border-color: rgba(0, 0, 0, 0.25);
@@ -84,6 +135,11 @@
           color: #ffffff;
           border-color: #357abd;
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+          .query-bubble-index {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+          }
         }
       }
 
@@ -1102,10 +1158,27 @@ body.dark-mode .window-content.query {
       background: rgba(45, 45, 45, 0.85);
     }
 
+    &.has-labels {
+      background: transparent;
+      border-color: transparent;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+
     .query-bubble {
       background: rgba(50, 50, 50, 0.8);
       border-color: rgba(255, 255, 255, 0.15);
       color: #ccc;
+
+      &.has-label {
+        background: rgba(50, 50, 50, 0.88);
+
+        .query-bubble-index {
+          background: rgba(255, 255, 255, 0.12);
+        }
+      }
 
       &:hover {
         background: #383838;
@@ -1116,6 +1189,11 @@ body.dark-mode .window-content.query {
         background: #2a75d3;
         color: #fff;
         border-color: #4a90e2;
+
+        .query-bubble-index {
+          background: rgba(255, 255, 255, 0.22);
+          color: #fff;
+        }
       }
     }
 

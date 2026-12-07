@@ -1,5 +1,9 @@
 ### Unreleased
 
+* Improved SQL file drag-and-drop and Import Options: disabled duplicate CodeMirror file drop handling, added an **Open in Query Editor** button to the Import Options dialog (with a 5 MB confirmation guard for large dumps), and added filename labels on the Query Editor's numbered tab bubbles (e.g. `2 check_user_orders.sql`).
+* Added `postgresql://` and `postgres://` URL scheme deep link support (cold-start and warm-start).
+* Fixed vertical scrolling in Structure, Procedures, Info, and Users tabs (#180).
+* Refined the login screen UI to match modern macOS Settings style, with improved layout, accessibility, focus rings, and left-aligned console history.
 * Upgraded bundled PostgreSQL binaries (`pg_dump`, `psql`, and shared libraries) to **PostgreSQL 19.0** for macOS (universal arm64 + x86_64) and Windows (x64), with automated cross-platform binary integrity tests in CI.
 * Added PostgreSQL 19 `REPACK (CONCURRENTLY)` support: online table repack action in the table sidebar context menu, `pg_stat_progress_repack` progress tracking in Monitoring, and one-click `REPACK` / `VACUUM` actions in the Vacuum & Bloat table.
 * Fixed right-click "Delete Row" and replaced remaining native browser `confirm()` / `alert()` calls with native OS dialogs via `PostbirdRPC` (`Utils.showMessageBox`), keeping `alertify` for prompts and UI tests (#179, thanks to [@jzwood](https://github.com/jzwood)).

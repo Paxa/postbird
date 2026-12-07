@@ -262,6 +262,28 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
         }
       },
 
+      readFile: async ({ filePath, maxBytes }) => {
+        try {
+          const resolved = filePath.startsWith("~/")
+            ? path.join(os.homedir(), filePath.slice(2))
+            : filePath;
+          const stat = fs.statSync(resolved);
+          if (typeof maxBytes === "number" && stat.size > maxBytes) {
+            return {
+              success: false,
+              size: stat.size,
+              tooLarge: true,
+              error: `File is too large (${stat.size} bytes)`,
+            };
+          }
+          const content = fs.readFileSync(resolved, "utf8");
+          return { success: true, content, size: stat.size };
+        } catch (err: any) {
+          console.error("[Host readFile Error]", err);
+          return { success: false, error: err?.message || String(err) };
+        }
+      },
+
       openExternal: async ({ url }) => {
         try {
           if (url && /^(https?:\/\/|mailto:)/i.test(url)) {

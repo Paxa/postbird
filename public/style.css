@@ -2218,7 +2218,7 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
   z-index: 20;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
   gap: 4px;
   padding: 4px;
   border-radius: 16px;
@@ -2232,6 +2232,18 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
 .window-content.query .editing .query-bubbles-container:hover {
   opacity: 1;
   background: rgba(230, 230, 230, 0.75);
+}
+.window-content.query .editing .query-bubbles-container.has-labels {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0;
+  opacity: 0.75;
+}
+.window-content.query .editing .query-bubbles-container.has-labels:hover {
+  opacity: 1;
+  background: transparent;
 }
 .window-content.query .editing .query-bubbles-container .query-bubble {
   width: 22px;
@@ -2247,9 +2259,43 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
   padding: 0;
   cursor: pointer;
   transition: all 0.15s ease;
+  text-decoration: none;
+}
+.window-content.query .editing .query-bubbles-container .query-bubble.has-label {
+  width: auto;
+  min-width: 22px;
+  max-width: 210px;
+  border-radius: 11px;
+  padding: 0 8px 0 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.window-content.query .editing .query-bubbles-container .query-bubble.has-label .query-bubble-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.window-content.query .editing .query-bubbles-container .query-bubble.has-label .query-bubble-label {
+  font-size: 11px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 20px;
 }
 .window-content.query .editing .query-bubbles-container .query-bubble:hover {
-  transform: scale(1.08);
+  transform: scale(1.04);
   background: #ffffff;
   color: #111;
   border-color: rgba(0, 0, 0, 0.25);
@@ -2259,6 +2305,10 @@ body.dark-mode .alertify-button-cancel:hover, body.dark-mode .json-viewer-dialog
   color: #ffffff;
   border-color: #357abd;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+.window-content.query .editing .query-bubbles-container .query-bubble.active .query-bubble-index {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 .window-content.query .editing .query-bubbles-container .query-bubble-add {
   border-style: dashed;
@@ -3149,10 +3199,23 @@ body.dark-mode .window-content.query .editing .query-bubbles-container {
 body.dark-mode .window-content.query .editing .query-bubbles-container:hover {
   background: rgba(45, 45, 45, 0.85);
 }
+body.dark-mode .window-content.query .editing .query-bubbles-container.has-labels {
+  background: transparent;
+  border-color: transparent;
+}
+body.dark-mode .window-content.query .editing .query-bubbles-container.has-labels:hover {
+  background: transparent;
+}
 body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble {
   background: rgba(50, 50, 50, 0.8);
   border-color: rgba(255, 255, 255, 0.15);
   color: #ccc;
+}
+body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble.has-label {
+  background: rgba(50, 50, 50, 0.88);
+}
+body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble.has-label .query-bubble-index {
+  background: rgba(255, 255, 255, 0.12);
 }
 body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble:hover {
   background: #383838;
@@ -3162,6 +3225,10 @@ body.dark-mode .window-content.query .editing .query-bubbles-container .query-bu
   background: #2a75d3;
   color: #fff;
   border-color: #4a90e2;
+}
+body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble.active .query-bubble-index {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
 body.dark-mode .window-content.query .editing .query-bubbles-container .query-bubble-add {
   color: #999;

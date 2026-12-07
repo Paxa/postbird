@@ -71,6 +71,9 @@ const electroview = new Electrobun.Electroview({ rpc });
   writeFile: async (params: { filePath: string; content: string }) => {
     return await electroview.rpc!.request.writeFile(params);
   },
+  readFile: async (params: { filePath: string; maxBytes?: number }) => {
+    return await electroview.rpc!.request.readFile(params);
+  },
   openExternal: async (params: { url: string }) => {
     return await electroview.rpc!.request.openExternal(params);
   },

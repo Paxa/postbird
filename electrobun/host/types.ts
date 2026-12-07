@@ -130,6 +130,10 @@ export type PostbirdRPC = {
         params: { filePath: string; content: string };
         response: { success: boolean; error?: string };
       };
+      readFile: {
+        params: { filePath: string; maxBytes?: number };
+        response: { success: boolean; content?: string; size?: number; tooLarge?: boolean; error?: string };
+      };
       openExternal: {
         params: { url: string };
         response: { success: boolean };

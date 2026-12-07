@@ -2,14 +2,16 @@ class ImportFile extends DialogBase {
   
   filename: string
   onSubmitCallback: (data: string) => void
+  onLoadEditorCallback?: () => void
   
 
-  constructor (handler, filename, onSubmit) {
+  constructor (handler, filename, onSubmit, onLoadEditor?: () => void) {
     super(handler, {
       title: "Import Options",
       dialogClass: "import-file-dialog",
       filename: filename,
-      onSubmitCallback: onSubmit
+      onSubmitCallback: onSubmit,
+      onLoadEditorCallback: onLoadEditor
     });
     this.showWindow();
   }
@@ -33,6 +35,17 @@ class ImportFile extends DialogBase {
           newDbNameInput.hide();
         }
       });
+
+      var loadEditorBtn = this.content.find('button.load-editor');
+      if (typeof this.onLoadEditorCallback === 'function') {
+        loadEditorBtn.bind('click', (event) => {
+          event.preventDefault();
+          this.onLoadEditorCallback();
+        });
+      } else {
+        loadEditorBtn.hide();
+      }
+
       this.bindFormSubmitting();
     });
   }
@@ -41,6 +54,7 @@ class ImportFile extends DialogBase {
     this.addClass('importing');
     var btn = this.content.find('button.ok');
     btn.prop('disabled', true).text("Importing...");
+    this.content.find('button.load-editor').prop('disabled', true);
   }
 
   onSubmit (data) {

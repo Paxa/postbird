@@ -1,3 +1,11 @@
+const QUERY_EDITOR_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function extractDisplayFilename (filePath: string): string {
+  if (!filePath) return '';
+  const base = filePath.split(/[\\/]/).pop() || filePath;
+  return base.replace(/^postbird-drop-\d+-/, '');
+}
+
 class ImportController {
   
   dialog: Dialog.ImportFile
@@ -30,11 +38,72 @@ class ImportController {
       $u.alert("Please connect to a database before importing SQL", {type: "warning"});
       return;
     }
+    var isTempDrop = /(?:^|[\\/])postbird-drop-\d+-/.test(this.filename || '');
     var home = process.env['HOME'] || '';
-    var shorterName = home ? this.filename.replace(new RegExp("^" + home), '~') : this.filename;
-    this.dialog = new Dialog.ImportFile(this.handler, shorterName, (data) => {
-      this.setOrCreateDatabase(data);
-    });
+    var shorterName = isTempDrop
+      ? extractDisplayFilename(this.filename)
+      : (home ? this.filename.replace(new RegExp("^" + home), '~') : this.filename);
+    this.dialog = new Dialog.ImportFile(
+      this.handler,
+      shorterName,
+      (data) => {
+        this.setOrCreateDatabase(data);
+      },
+      () => {
+        this.loadIntoQueryEditor();
+      }
+    );
+  }
+
+  async loadIntoQueryEditor () {
+    if (this.handler?.type !== "db_screen") {
+      $u.alert("Please connect to a database first", {type: "warning"});
+      return;
+    }
+
+    const rpc = typeof window !== "undefined" ? (window as any).__postbirdRpc : null;
+    let content: string | undefined;
+
+    if (rpc && typeof rpc.readFile === "function") {
+      let res = await rpc.readFile({ filePath: this.filename, maxBytes: QUERY_EDITOR_MAX_BYTES });
+      if (res && res.tooLarge) {
+        const sizeMb = ((res.size || 0) / (1024 * 1024)).toFixed(1);
+        const confirmed = await $u.confirm(
+          `This file is ${sizeMb} MB and may slow down the Query Editor.`,
+          {
+            type: "warning",
+            detail: "For large SQL dumps, using 'Import File' is recommended. Open in Query Editor anyway?",
+            buttons: ["Open Anyway", "Cancel"],
+            defaultId: 1
+          }
+        );
+        if (!confirmed) return;
+        res = await rpc.readFile({ filePath: this.filename });
+      }
+      if (!res || !res.success) {
+        $u.alert(res?.error || "Could not read file", { type: "error" });
+        return;
+      }
+      content = res.content ?? "";
+    } else {
+      try {
+        const fsMod = require("fs");
+        content = fsMod.readFileSync(this.filename, "utf8");
+      } catch (err: any) {
+        $u.alert(err?.message || "Could not read file", { type: "error" });
+        return;
+      }
+    }
+
+    if (this.dialog) {
+      this.dialog.close();
+    }
+
+    const label = extractDisplayFilename(this.filename);
+    this.handler.view.showTab('query');
+    if (this.handler.view.queryPane && typeof this.handler.view.queryPane.openSqlInNewTab === 'function') {
+      this.handler.view.queryPane.openSqlInNewTab(content, label);
+    }
   }
 
   setOrCreateDatabase (data) {

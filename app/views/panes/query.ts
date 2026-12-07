@@ -14,6 +14,7 @@ interface Query_ExterndedResults extends QueryResult {
 interface QueryBufferItem {
   id: string;
   sql: string;
+  label?: string;
   resultNode?: HTMLElement | null;
   statusText?: string;
   lastResult?: Query_ExterndedResults | null;
@@ -67,6 +68,7 @@ class Query extends PaneBase {
       hint: window.CodeMirror.hint.sql,
       autofocus: true,
       styleActiveLine: true,
+      dragDrop: false,
       tabSize: 2,
       scrollbarStyle: 'null',
       theme: 'mac-classic',
@@ -150,7 +152,8 @@ class Query extends PaneBase {
     if (Array.isArray(parsed) && parsed.length > 0) {
       this.queryBuffers = parsed.map((item: any, idx: number) => ({
         id: String(item.id || idx + 1),
-        sql: typeof item.sql === 'string' ? item.sql : ''
+        sql: typeof item.sql === 'string' ? item.sql : '',
+        label: typeof item.label === 'string' && item.label.trim() ? item.label : undefined
       }));
     } else {
       var initialSql = Model.LastQuery.load() || '';
@@ -170,16 +173,26 @@ class Query extends PaneBase {
     if (!container || !container.length) return;
 
     container.empty();
+    var hasAnyLabel = this.queryBuffers.some(b => Boolean(b.label));
+    container.toggleClass('has-labels', hasAnyLabel);
 
     this.queryBuffers.forEach((buf, idx) => {
       var bubble = $u('<a class="query-bubble" href="javascript:void(0)"></a>');
-      bubble.text(String(idx + 1));
+      if (buf.label) {
+        bubble.addClass('has-label');
+        var numSpan = $u('<span class="query-bubble-index"></span>').text(String(idx + 1));
+        var labelSpan = $u('<span class="query-bubble-label"></span>').text(buf.label);
+        bubble.append(numSpan).append(labelSpan);
+      } else {
+        bubble.text(String(idx + 1));
+      }
       if (buf.id === this.activeBufferId) {
         bubble.addClass('active');
       }
 
       var firstLine = (buf.sql || '').trim().split('\n')[0] || `Query ${idx + 1}`;
-      bubble.attr('title', `Query ${idx + 1}: ${firstLine.slice(0, 45)} (Right-click for options)`);
+      var tooltipPrefix = buf.label ? `${buf.label} (Query ${idx + 1})` : `Query ${idx + 1}: ${firstLine.slice(0, 45)}`;
+      bubble.attr('title', `${tooltipPrefix} (Right-click for options)`);
 
       bubble.on('click', (e) => {
         e.preventDefault();
@@ -198,12 +211,14 @@ class Query extends PaneBase {
           formatUtil.copyToClipboard(sqlText);
         },
         'Clear SQL': () => {
+          buf.label = undefined;
           if (buf.id === this.activeBufferId && this.editor) {
             this.editor.setValue('');
           } else {
             buf.sql = '';
-            this.persistQueryBuffers();
           }
+          this.persistQueryBuffers();
+          this.renderQueryBubbles();
         }
       };
 
@@ -280,16 +295,35 @@ class Query extends PaneBase {
     this.editor.focus();
   }
 
-  addNewQueryBuffer () {
+  addNewQueryBuffer (initialSql: string = '', label?: string) {
     var current = this.queryBuffers.find(b => b.id === this.activeBufferId);
     if (current) {
       current.sql = this.editor.getValue();
     }
 
     var newId = String(Date.now());
-    this.queryBuffers.push({ id: newId, sql: '' });
+    this.queryBuffers.push({ id: newId, sql: initialSql, label: label || undefined });
     this.persistQueryBuffers();
     this.switchQueryBuffer(newId);
+  }
+
+  openSqlInNewTab (sql: string, label?: string) {
+    var current = this.queryBuffers.find(b => b.id === this.activeBufferId);
+    var currentSql = this.editor ? this.editor.getValue() : (current?.sql || '');
+
+    if (current && !currentSql.trim() && !current.label) {
+      current.sql = sql;
+      current.label = label || undefined;
+      if (this.editor) {
+        this.editor.setValue(sql);
+        this.editor.focus();
+      }
+      this.persistQueryBuffers();
+      this.renderQueryBubbles();
+      return;
+    }
+
+    this.addNewQueryBuffer(sql, label);
   }
 
   duplicateQueryBuffer (id: string) {
@@ -329,7 +363,7 @@ class Query extends PaneBase {
   persistQueryBuffers () {
     try {
       window.localStorage.setItem('postbird_query_buffers', JSON.stringify(
-        this.queryBuffers.map(b => ({ id: b.id, sql: b.sql }))
+        this.queryBuffers.map(b => (b.label ? { id: b.id, sql: b.sql, label: b.label } : { id: b.id, sql: b.sql }))
       ));
     } catch (e) {
       console.warn('Could not persist query buffers to localStorage', e);
