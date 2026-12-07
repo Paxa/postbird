@@ -42,7 +42,7 @@ const remote = {
   getCurrentWindow: () => mainWindowInstance,
   app: {
     getAppPath: () => ".",
-    getVersion: () => _appVersion || "0.9.2",
+    getVersion: () => _appVersion || "0.9.3",
     getName: () => "Postbird",
     ApplicationStart: _startTime,
     MainFilename: "index.html",

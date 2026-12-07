@@ -1,4 +1,4 @@
-### Unreleased
+### Version 0.9.3 (08-dec-2026)
 
 * Completed dark mode support across the main database workspace (sidebar, pane tabs, data grids, Content filter/footer bars, Structure, Info/DDL syntax highlighting, Query results, CodeMirror SQL editor, Help, Snippets, and unfocused window states) and refactored theme detection into a web-standard `lib/theme.ts` module (`prefers-color-scheme` + optional `localStorage` override, cross-tab sync, and zero-flash startup).
 * Improved SQL file drag-and-drop and Import Options: disabled duplicate CodeMirror file drop handling, added an **Open in Query Editor** button to the Import Options dialog (with a 5 MB confirmation guard for large dumps), and added filename labels on the Query Editor's numbered tab bubbles (e.g. `2 check_user_orders.sql`).
