@@ -4,7 +4,9 @@ import { mkdirSync } from "fs";
 import { join } from "path";
 
 const root = join(import.meta.dir, "..", "..");
-const outDir = join(root, "build", "appstore", "screenshots", "captures");
+const theme = process.env.POSTBIRD_SCREENSHOT_THEME || "";
+const defaultSubdir = theme === "dark" ? "captures-dark" : "captures";
+const outDir = process.env.POSTBIRD_SCREENSHOT_OUT || join(root, "build", "appstore", "screenshots", defaultSubdir);
 mkdirSync(outDir, { recursive: true });
 
 const sh = async (cmd: string[]) => {
@@ -13,6 +15,51 @@ const sh = async (cmd: string[]) => {
   await p.exited;
   return { code: p.exitCode, out };
 };
+
+async function getDarkMode(): Promise<boolean | null> {
+  if (process.platform !== "darwin") return null;
+  const { code, out } = await sh([
+    "osascript",
+    "-e",
+    'tell application "System Events" to tell appearance preferences to get dark mode',
+  ]);
+  if (code !== 0) return null;
+  return out === "true";
+}
+
+async function setDarkMode(enabled: boolean): Promise<void> {
+  if (process.platform !== "darwin") return;
+  await sh([
+    "osascript",
+    "-e",
+    `tell application "System Events" to tell appearance preferences to set dark mode to ${enabled ? "true" : "false"}`,
+  ]);
+}
+
+const originalDark = theme === "dark" || theme === "light" ? await getDarkMode() : null;
+const desiredDark = theme === "dark" ? true : theme === "light" ? false : null;
+let restored = false;
+async function restoreAppearance() {
+  if (restored) return;
+  restored = true;
+  if (originalDark !== null && desiredDark !== null && originalDark !== desiredDark) {
+    await setDarkMode(originalDark);
+  }
+}
+
+if (desiredDark !== null && originalDark !== null && originalDark !== desiredDark) {
+  await setDarkMode(desiredDark);
+  await Bun.sleep(600);
+}
+
+process.on("SIGINT", async () => {
+  await restoreAppearance();
+  process.exit(130);
+});
+process.on("SIGTERM", async () => {
+  await restoreAppearance();
+  process.exit(143);
+});
 
 async function descendants(pid: number): Promise<number[]> {
   const { out } = await sh(["pgrep", "-P", String(pid)]);
@@ -47,8 +94,8 @@ for await (const chunk of app.stdout) {
     if (process.env.TOUR_VERBOSE || line.includes("[screenshot]") || line.includes("Error")) console.log(line);
     const m = line.match(/\[screenshot\] (ready (\S+)|done|failed)/);
     if (!m) continue;
-    if (m[1] === "done") { app.kill(); process.exit(failed ? 1 : 0); }
-    if (m[1] === "failed") { app.kill(); process.exit(1); }
+    if (m[1] === "done") { app.kill(); await restoreAppearance(); process.exit(failed ? 1 : 0); }
+    if (m[1] === "failed") { app.kill(); await restoreAppearance(); process.exit(1); }
     const slug = m[2];
     const id = await windowId(app.pid);
     if (!id) { console.error(`no window found for ${slug}`); failed = true; continue; }
@@ -58,4 +105,5 @@ for await (const chunk of app.stdout) {
   }
 }
 await app.exited;
+await restoreAppearance();
 process.exit(failed ? 1 : 0);

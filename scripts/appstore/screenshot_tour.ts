@@ -84,11 +84,30 @@ export function buildWebviewTourScript(opts: { demoDb?: string; user?: string } 
 
         await dbScreen.tableSelected("public", "orders", "content");
         await dbScreen.view.showTab("content");
+        const fkTrigger = await waitFor(() => document.querySelector('[exec^="viewForeign("]'), 10000, "foreign key trigger");
+        fkTrigger.click();
+        await waitFor(() => document.querySelector(".related-records-dialog table td"), 5000, "related records dialog");
+        await sleep(2000);
+        emit("ready", "foreign-key");
+        await sleep(2500);
+        const fkClose = document.querySelector(".related-records-dialog .cancel");
+        if (fkClose) fkClose.click();
+        await sleep(600);
+
         const badge = await waitFor(() => document.querySelector(".cell-json-badge"), 10000, "json badge");
         badge.click();
         await waitFor(() => document.querySelector(".json-viewer-container, .json-viewer-dialog"), 5000, "json viewer");
         await sleep(2000);
         emit("ready", "json");
+        await sleep(2500);
+        const jsonClose = document.querySelector(".json-viewer-dialog .cancel, .alertify-dialog .cancel, button.cancel");
+        if (jsonClose) jsonClose.click();
+        await sleep(600);
+
+        await dbScreen.view.showTab("monitoring");
+        await waitFor(() => document.querySelector(".monitoring-view"), 10000, "monitoring view");
+        await sleep(3000);
+        emit("ready", "monitoring");
         await sleep(2500);
 
         emit("done");
