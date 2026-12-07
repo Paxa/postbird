@@ -15,6 +15,8 @@ require('./lib/pg_type_names');
 require('./lib/sql_snippets');
 require('./lib/resizable_columns');
 require('./lib/widgets/sparkline');
+const theme = require('./lib/theme');
+(global as any).PostbirdTheme = theme;
 
 require('./app');
 (global as any).Pane = require('./app/views/panes/all');
@@ -180,16 +182,6 @@ $(document).ready(function() {
     windowEvents.blur();
   }
 
-  if (electronRemote.systemPreferences && electronRemote.systemPreferences.subscribeNotification) {
-    if (typeof electronRemote.systemPreferences.isDarkMode === 'function' && electronRemote.systemPreferences.isDarkMode()) {
-      document.body.classList.add('dark-mode');
-    }
-    electronRemote.systemPreferences.subscribeNotification('AppleInterfaceThemeChangedNotification', () => {
-      if (electronRemote.systemPreferences.isDarkMode()) {
-        document.body.classList.add('dark-mode');
-      } else {
-        document.body.classList.remove('dark-mode');
-      }
-    });
-  }
+  const cleanupTheme = theme.initTheme();
+  window.addEventListener('beforeunload', cleanupTheme);
 });

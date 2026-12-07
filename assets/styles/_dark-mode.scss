@@ -1,10 +1,40 @@
 body.dark-mode {
+  background: #1e1e20;
+  color: #f2f2f5;
+
+  a {
+    color: #4da3ff;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+  textarea,
+  select {
+    background-color: #1c1c1f;
+    color: #f2f2f5;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  small.help-icon {
+    background: rgba(255, 255, 255, 0.12);
+    color: #a1a1aa;
+    &:after {
+      background-color: #2c2c30;
+      color: #f2f2f5;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  .docs-link:before {
+    filter: invert(0.85);
+  }
+
+  // Top window tabs
   #tabs {
     background: #252525;
     .tab {
       background: #242424;
       color: #fff;
-      border-color: #7a7a7a;
+      border-color: #4a4a4f;
       .close {
         background: transparent;
         &:before, &:after {
@@ -33,17 +63,570 @@ body.dark-mode {
       }
     }
     &:after {
-      background: #dbdbdb;
+      background: #38383d;
     }
   }
 
   .native-look {
-    background: #58585c;
+    background: #3a3a40;
+    background-image: none;
     color: #f2f2f5;
     border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+    &:hover {
+      background: #46464e;
+    }
     &:active {
       background: linear-gradient(to bottom, #417dec 0, #3a73de 80%);
       border-color: #75a4f2 #3e79e7 #3a73de #3e79e7;
+    }
+  }
+
+  // Main database workspace
+  .main-screen {
+    background: #1e1e20;
+    color: #f2f2f5;
+
+    > .main {
+      background: #1e1e20;
+
+      .window-tabs {
+        background: #252528;
+        border-bottom-color: #38383d;
+
+        > * {
+          color: #d4d4d8;
+          border-right-color: #38383d;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: #f2f2f5;
+          }
+
+          &.active {
+            background: #34343a;
+            color: #ffffff;
+          }
+        }
+      }
+
+      .window-content {
+        background: #1e1e20;
+        color: #f2f2f5;
+
+        .tab-message {
+          color: #a1a1aa;
+        }
+      }
+    }
+
+    > .sidebar {
+      background: #252528;
+      border-right-color: #38383d;
+      color: #f2f2f5;
+
+      > .resize-handler:before {
+        background: #38383d;
+      }
+
+      > .databases {
+        border-bottom-color: #38383d;
+
+        label {
+          color: #a1a1aa;
+        }
+
+        select {
+          background-color: #1c1c1f;
+          color: #f2f2f5;
+          border-color: rgba(255, 255, 255, 0.16);
+        }
+      }
+
+      > .tables-filter {
+        span.funnel-icon {
+          background: #787882;
+        }
+
+        input.filter-tables {
+          background: #1c1c1f;
+          color: #f2f2f5;
+          border-color: rgba(255, 255, 255, 0.14);
+
+          &::placeholder {
+            color: #787882;
+          }
+        }
+
+        span.clear-filter {
+          background: #a1a1aa;
+        }
+      }
+
+      > .tables {
+        div.show-system-tables label {
+          color: #a1a1aa;
+        }
+
+        > ul > li {
+          color: #f2f2f5;
+
+          > span {
+            background: rgba(255, 255, 255, 0.06);
+            color: #f2f2f5;
+          }
+
+          > ul > li {
+            color: #e4e4e7;
+
+            &.selected {
+              background: #0a84ff;
+              color: #ffffff;
+            }
+          }
+        }
+      }
+
+      > ul.extras {
+        background: #252528;
+        background-image: none;
+        border-top-color: #38383d;
+        color: #a1a1aa;
+
+        li {
+          border-right-color: #38383d;
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.08);
+          }
+
+          &.active {
+            background: rgba(10, 132, 255, 0.25);
+            background-image: none;
+          }
+
+          &.reload img,
+          &.users img,
+          &.procedures img {
+            filter: invert(0.82);
+          }
+        }
+      }
+    }
+  }
+
+  // Resizable data tables (Content, Structure, Query results, Users, Procedures, Extensions)
+  .rescol-wrapper {
+    table {
+      background: #1e1e20;
+      border-color: #38383d;
+      color: #f2f2f5;
+    }
+
+    table th {
+      background: #29292d;
+      color: #e4e4e7;
+      border-bottom-color: #38383d;
+
+      &[sortable-dir='asc']:before,
+      &[sortable-dir='desc']:before {
+        color: #a1a1aa;
+      }
+    }
+
+    table tr:nth-child(odd) td {
+      background: #1e1e20;
+      color: #f2f2f5;
+    }
+
+    table tr:nth-child(even) td {
+      background: #242427;
+      color: #f2f2f5;
+    }
+
+    .rescol-header-wrapper {
+      table {
+        border-bottom-color: #38383d;
+      }
+
+      .dragger:after {
+        background: #3f3f46;
+      }
+    }
+
+    .rescol-content-wrapper {
+      color: #f2f2f5;
+
+      table {
+        border-bottom-color: #1e1e20;
+
+        tr.selected td {
+          background: #3a3a40;
+          color: #f2f2f5;
+        }
+
+        &.active tr.selected td {
+          background: #0a84ff;
+          color: #ffffff;
+
+          a {
+            color: #ffffff;
+          }
+        }
+      }
+    }
+
+    &.with-borders .rescol-content-wrapper table {
+      border-color: #38383d;
+    }
+  }
+
+  // Content pane
+  .window-content.content {
+    .rescol-header-wrapper {
+      &:after {
+        background: #38383d;
+      }
+
+      table {
+        border-bottom-color: #38383d;
+      }
+    }
+
+    .content-filter {
+      background: #252528;
+      border-bottom-color: #38383d;
+      color: #d4d4d8;
+
+      select,
+      input,
+      button {
+        background-color: #1c1c1f;
+        color: #f2f2f5;
+        border-color: rgba(255, 255, 255, 0.16);
+      }
+
+      button {
+        background: #3a3a40;
+
+        &:hover {
+          background: #46464e;
+        }
+      }
+
+      span.cancel {
+        background-color: #71717a;
+      }
+    }
+
+    table tr td {
+      i.null {
+        color: #787882;
+      }
+
+      span.wrong-json {
+        background: rgba(239, 68, 68, 0.25);
+      }
+    }
+
+    .summary-and-pages {
+      border-top-color: #38383d;
+    }
+
+    .native-footer-bar {
+      background: #252528;
+      background-image: none;
+      border-top-color: #38383d;
+      color: #a1a1aa;
+
+      li {
+        border-right-color: #38383d;
+      }
+    }
+
+    div.error pre {
+      background: #29292d;
+      color: #f87171;
+    }
+  }
+
+  // Structure pane
+  .window-content.structure {
+    .object-details-table {
+      background: #252528;
+      color: #f2f2f5;
+    }
+  }
+
+  // Info pane
+  .window-content.info {
+    span.table-size-breakdown {
+      color: #a1a1aa;
+    }
+  }
+
+  // Query pane results & layout borders (toolbar/AI panel dark rules live in _query.scss)
+  .window-content.query {
+    .query-main-panel.layout-editor .middlebar,
+    .query-main-panel.layout-results .middlebar {
+      border-color: #38383d;
+    }
+
+    .result {
+      background: #1e1e20;
+      color: #f2f2f5;
+
+      .status {
+        color: #a1a1aa;
+      }
+
+      i.null {
+        color: #787882;
+      }
+
+      span.wrong-json {
+        background: rgba(239, 68, 68, 0.25);
+      }
+
+      table th {
+        background: #29292d;
+        color: #e4e4e7;
+      }
+    }
+  }
+
+  // CodeMirror SQL/procedure editor
+  .cm-s-mac-classic {
+    &.CodeMirror {
+      background: #1e1e20;
+      color: #e4e4e7;
+    }
+
+    .CodeMirror-gutters {
+      background: #252528;
+      border-right: 1px solid #38383d;
+    }
+
+    .CodeMirror-linenumber {
+      color: #71717a;
+    }
+
+    .CodeMirror-cursor {
+      border-left-color: #f2f2f5;
+    }
+
+    .CodeMirror-activeline-background {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .CodeMirror-selected {
+      background: rgba(10, 132, 255, 0.32);
+    }
+
+    span.CodeMirror-matchingbracket,
+    .CodeMirror-matchingbracket {
+      background: rgba(250, 204, 21, 0.22);
+      color: #fde047 !important;
+    }
+
+    .cm-cursor {
+      color: #f2f2f5;
+    }
+
+    .cm-keyword {
+      color: #ff7b72;
+    }
+
+    .cm-variable,
+    .cm-variable-2 {
+      color: #79c0ff;
+    }
+
+    .cm-builtin {
+      color: #d2a8ff;
+    }
+
+    .cm-comment {
+      color: #8b949e;
+    }
+
+    .cm-string {
+      color: #a5d6ff;
+    }
+
+    .cm-number {
+      color: #7ee787;
+    }
+
+    .cm-operator {
+      color: #e4e4e7;
+    }
+
+    .cm-error,
+    .cm-invalidchar {
+      background: #991b1b;
+      color: #ffffff;
+    }
+  }
+
+  .CodeMirror-hints {
+    background: #29292d;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .CodeMirror-hint {
+    color: #e4e4e7;
+  }
+
+  li.CodeMirror-hint-active {
+    background: #0a84ff;
+    color: #ffffff;
+  }
+
+  .CodeMirror-dialog {
+    background: #29292d;
+    border-bottom-color: #38383d;
+    color: #f2f2f5;
+
+    input {
+      background: #1c1c1f;
+      color: #f2f2f5;
+    }
+  }
+
+  // Highlight.js blocks (Info DDL, Snippets, Procedures)
+  .hljs {
+    background: #1c1c1f;
+    color: #e4e4e7;
+  }
+
+  .hljs-comment,
+  .diff .hljs-header,
+  .hljs-javadoc {
+    color: #8b949e;
+  }
+
+  .hljs-keyword,
+  .css .rule .hljs-keyword,
+  .hljs-winutils,
+  .nginx .hljs-title,
+  .hljs-subst,
+  .hljs-request,
+  .hljs-status,
+  .hljs-built_in {
+    color: #ff7b72;
+  }
+
+  .hljs-number,
+  .hljs-hexcolor,
+  .hljs-literal {
+    color: #7ee787;
+  }
+
+  .hljs-string,
+  .hljs-tag .hljs-value,
+  .hljs-phpdoc,
+  .hljs-dartdoc {
+    color: #a5d6ff;
+  }
+
+  .hljs-title,
+  .hljs-id,
+  .hljs-type,
+  .hljs-typename,
+  .hljs-attribute {
+    color: #79c0ff;
+  }
+
+  // Help & Snippets screens
+  .help-screen {
+    background: #1e1e20;
+    color: #f2f2f5;
+
+    > .sidebar {
+      background: #252528;
+      border-right-color: #38383d;
+
+      h4 {
+        color: #a1a1aa;
+        text-shadow: none;
+        border-bottom-color: #38383d;
+      }
+
+      ul li {
+        color: #e4e4e7;
+
+        &.selected {
+          background: #0a84ff;
+          color: #ffffff;
+        }
+      }
+    }
+  }
+
+  &.new-window,
+  .snippets-window {
+    background: #1e1e20;
+    color: #f2f2f5;
+
+    > ul {
+      background: #252528;
+      border-right-color: #38383d;
+
+      > li.selected {
+        background: #0a84ff;
+        color: #ffffff;
+      }
+    }
+  }
+
+  // Unfocused window overrides in dark mode
+  &.unfocused {
+    #tabs {
+      background: #222224;
+      box-shadow: none;
+
+      .tab {
+        border-color: #3a3a3f;
+        color: #8e8e93;
+
+        &.active {
+          background: #2c2c30;
+          color: #a1a1aa;
+        }
+      }
+
+      &:after {
+        background: #38383d;
+      }
+    }
+
+    .main-screen > .sidebar,
+    .login-screen .sidebar {
+      background: #222225;
+      border-right-color: #38383d;
+    }
+
+    .main-screen > .sidebar > .tables > ul > li > ul > li.selected,
+    .rescol-wrapper .rescol-content-wrapper table.active tr.selected td {
+      background: #3a3a40;
+      color: #f2f2f5;
+    }
+
+    .login-screen .sidebar ul > li.selected {
+      background: #3a3a40;
+      color: #f2f2f5;
+
+      .connection-icon {
+        color: #a1a1aa;
+      }
+
+      .conn-badge-auto,
+      .conn-badge-ro {
+        background: rgba(255, 255, 255, 0.12);
+        color: #e4e4e7;
+      }
     }
   }
 }

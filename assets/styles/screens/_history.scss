@@ -111,34 +111,32 @@ $history-time-width: 72px;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .history-window {
-    background: #1e1e1e;
-    color: #e5e5e7;
+body.dark-mode .history-window {
+  background: #1e1e1e;
+  color: #e5e5e7;
 
-    header {
-      background: #252528;
-      border-bottom-color: rgba(255, 255, 255, 0.12);
-    }
+  header {
+    background: #252528;
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+  }
 
-    > ul {
-      background: #1c1c1e;
+  > ul {
+    background: #1c1c1e;
 
-      li {
-        border-bottom-color: rgba(255, 255, 255, 0.08);
-        color: #e5e5e7;
+    li {
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+      color: #e5e5e7;
 
-        &:nth-child(even) {
-          background: rgba(255, 255, 255, 0.03);
-        }
+      &:nth-child(even) {
+        background: rgba(255, 255, 255, 0.03);
+      }
 
-        time {
-          color: rgba(235, 235, 245, 0.55);
-        }
+      time {
+        color: rgba(235, 235, 245, 0.55);
+      }
 
-        span.error {
-          color: #ff6961;
-        }
+      span.error {
+        color: #ff6961;
       }
     }
   }

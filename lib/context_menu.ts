@@ -3,6 +3,8 @@
  * Provides native context menus for UI elements and text inputs.
  */
 
+import { isDarkMode } from "./theme";
+
 export interface ContextMenuOptions {
   [label: string]: ((...args: any[]) => void) | string;
 }
@@ -101,7 +103,7 @@ export function showDomContextMenu(items: ContextMenuItemModel[], clickEvent?: M
 
   const isDark = Boolean(
     (document.body && document.body.classList.contains("dark-mode")) ||
-    (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
+    (!document.documentElement?.dataset?.theme && isDarkMode())
   );
 
   const menuEl = document.createElement("div");

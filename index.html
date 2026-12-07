@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <title>Postbird</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
 
     <link href="public/codemirror/codemirror.css" media="all" rel="stylesheet" type="text/css" />
     <link href="public/codemirror/addon/dialog/dialog.css" media="all" rel="stylesheet" type="text/css">
@@ -11,6 +12,17 @@
     <link href="public/style.css" media="all" rel="stylesheet" type="text/css" />
   </head>
   <body class="platform-darwin" spellcheck="false">
+    <script>
+      (function() {
+        var pref = null;
+        try { pref = window.localStorage && window.localStorage.getItem("postbird.theme"); } catch (e) {}
+        var isDark = pref === "dark" || (pref !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var theme = isDark ? "dark" : "light";
+        if (isDark) document.body.classList.add("dark-mode");
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
     <script>
       window.onerror = function(msg, url, line, col, error) {
         console.error("[Postbird Error]", msg, "at line", line, error);
