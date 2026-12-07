@@ -25,8 +25,8 @@ Postbird is an open-source, ultra-fast cross-platform PostgreSQL GUI client—no
 
 **Latest Release (v0.9.3)**
 
-* **macOS (Apple Silicon M1/M2/M3/M4):** [Postbird-macos-arm64.dmg](https://github.com/Paxa/postbird/releases/download/v0.9.3/Postbird-macos-arm64.dmg)
-* **macOS (Intel):** [Postbird-macos-x64.dmg](https://github.com/Paxa/postbird/releases/download/v0.9.3/Postbird-macos-x64.dmg)
+* **macOS 14+ (Apple Silicon):** [Postbird-macos-arm64.dmg](https://github.com/Paxa/postbird/releases/download/v0.9.3/Postbird-macos-arm64.dmg)
+* **macOS 14+ (Intel):** [Postbird-macos-x64.dmg](https://github.com/Paxa/postbird/releases/download/v0.9.3/Postbird-macos-x64.dmg)
 * **macOS (Homebrew):** `brew install --cask postbird`
 * **Windows (64-bit):** [Postbird-windows-x64.zip](https://github.com/Paxa/postbird/releases/download/v0.9.3/Postbird-windows-x64.zip)
 * **Linux (x86_64):**
