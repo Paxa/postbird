@@ -416,6 +416,53 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+.appstore-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.45rem 1.05rem 0.45rem 0.9rem;
+  border-radius: 11px;
+  background: #000000;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-decoration: none;
+  line-height: 1.1;
+  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.appstore-badge:hover {
+  background: #1a1a1a;
+  border-color: rgba(255, 255, 255, 0.35);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.apple-logo {
+  flex: none;
+  transform: translateY(-1px);
+}
+
+.appstore-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.appstore-sub {
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.9;
+}
+
+.appstore-main {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
 .cta-meta {
   margin-top: 0.95rem;
   font-size: 0.88rem;
