@@ -1,9 +1,9 @@
 (() => {
   const REPO = "Paxa/postbird";
-  const FALLBACK_VERSION = "v0.9.2";
+  const FALLBACK_VERSION = "v0.9.3";
   const ACTIONS_PAGE = `https://github.com/${REPO}/actions/workflows/build.yml?query=branch%3Amaster+is%3Asuccess`;
-  const STATS_CACHE_KEY = "postbird_gh_stats_v3";
-  const STATS_TTL_MS = 60 * 60 * 1000; // 1 hour
+  const STATS_CACHE_KEY = "postbird_gh_stats_v4";
+  const STATS_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
   const ASSETS = {
     "macos-arm64": {
