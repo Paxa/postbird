@@ -23,3 +23,6 @@ parts:
     plugin: dump
     source: postbird.deb
     source-type: deb
+    stage-packages:
+      - libwebkit2gtk-4.1-0
+      - libsoup-3.0-0
