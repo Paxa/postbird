@@ -39,6 +39,8 @@ bun run appstore:mac     # Build, sign, package, and upload Mac App Store / Test
 
 **Homebrew:** after a notarized release is published, run `scripts/homebrew_cask_sha.sh <version>` and paste the `sha256` line into `packaging/homebrew/postbird.rb`, then open the Homebrew/homebrew-cask PR from that file. The PR is needed only the first time; after that BrewTestBot autobumps through livecheck.
 
+**Snap Store:** `.github/workflows/publish-snap.yml` runs automatically when a GitHub Release is published (or manually via `workflow_dispatch` with a release tag and channel) to upload `Postbird-linux-x64.snap` and `Postbird-linux-arm64.snap` to Snapcraft.io (`stable` for normal releases, `beta` for prereleases). Requires the `SNAPCRAFT_STORE_CREDENTIALS` secret (`snapcraft export-login --snaps=postbird --acls=package_access,package_push,package_update,package_release -`).
+
 **Mac App Store & Screenshots:** `bun run appstore:mac [build|prepare|icu|sign|pkg|validate|upload|sandbox-test|all]` runs `scripts/build_appstore_macos.sh` (unpacks the inner app, links `Cocoa.framework`, patches Bun's `libicucore` imports to a bundled `libpbicu.dylib`, signs with `build_files/appstore/*.entitlements`, packages `.pkg`, and uploads via `asc`). To regenerate App Store screenshots, seed `postbird_demo` with `scripts/appstore/seed_demo_db.sql`, run `bun run build && bun scripts/appstore/capture_screenshots.ts` (`bun run build` is required so the host `.app` includes the tour hook), then run `./scripts/appstore/compose_screenshots.py`.
 
 ## Conventions & Quirks

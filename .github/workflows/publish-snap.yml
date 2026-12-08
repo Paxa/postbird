@@ -1,0 +1,122 @@
+# Publishes Postbird .snap artifacts from a GitHub Release to the Snap Store.
+#
+# Runs automatically when a draft release is published by hand (prereleases go
+# to `beta`, regular releases go to `stable`), or manually via workflow_dispatch
+# for any existing release tag and channel.
+#
+# Secret (repo settings):
+#   SNAPCRAFT_STORE_CREDENTIALS: output of
+#     snapcraft export-login --snaps=postbird \
+#       --acls=package_access,package_push,package_update,package_release -
+name: "Publish Snap"
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "GitHub release tag to publish snaps from (e.g. v0.9.3)"
+        type: string
+        required: true
+      channel:
+        description: "Snap Store channel to release to"
+        type: choice
+        options: [stable, candidate, beta, edge]
+        default: stable
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to Snap Store
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check Snap Store credentials
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::error::SNAPCRAFT_STORE_CREDENTIALS secret is empty. Generate it with: snapcraft export-login --snaps=postbird --acls=package_access,package_push,package_update,package_release -"
+            exit 1
+          fi
+
+      - name: Resolve release tag and channel
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+            channel="$INPUT_CHANNEL"
+          else
+            tag="$RELEASE_TAG"
+            if [ "$RELEASE_PRERELEASE" = "true" ]; then
+              channel="beta"
+            else
+              channel="stable"
+            fi
+          fi
+          echo "Publishing snaps from $tag to Snap Store channel: $channel"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Download .snap assets from release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p snaps
+          gh release download "$TAG" \
+            --pattern "Postbird-linux-*.snap" \
+            --dir snaps \
+            --repo "$GITHUB_REPOSITORY"
+          ls -lh snaps/
+          missing=0
+          for arch in x64 arm64; do
+            if [ ! -f "snaps/Postbird-linux-${arch}.snap" ]; then
+              echo "::error::Missing snaps/Postbird-linux-${arch}.snap in release $TAG"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Pre-install Snapcraft with retries
+        continue-on-error: true
+        run: |
+          for attempt in 1 2 3; do
+            if sudo snap install snapcraft --classic; then
+              exit 0
+            fi
+            echo "Snap Store install attempt $attempt failed; retrying in 15s..."
+            sleep 15
+          done
+          exit 1
+
+      - name: Publish linux-x64 snap
+        uses: snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40 # v1.2.0
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: snaps/Postbird-linux-x64.snap
+          release: ${{ steps.meta.outputs.channel }}
+
+      - name: Publish linux-arm64 snap
+        uses: snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40 # v1.2.0
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: snaps/Postbird-linux-arm64.snap
+          release: ${{ steps.meta.outputs.channel }}
