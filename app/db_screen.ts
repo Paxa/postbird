@@ -25,13 +25,19 @@ class DbScreen {
 
     this.connection = connection;
     this.view = new DbScreenView(this);
+    this.view.showConnectionConnected();
+
+    this.connection.onConnected = () => {
+      delete this.connectionLostError;
+      this.view.showConnectionConnected();
+    };
 
     this.connection.onDisconnect = (error) => {
       if (this.connectionLostError) {
         this.connectionLostError = error;
       } else {
         this.connectionLostError = error;
-        if (App.isFocused && App.currentTab.instance == this) {
+        if (App.isFocused && App.currentTab && App.currentTab.instance == this) {
           this.showConnectionLostDialog();
         }
       }
@@ -708,16 +714,39 @@ class DbScreen {
   }
 
   reconnect (callback  ?: (success: boolean) => void ) {
+    this.view.showConnectionChecking('Connecting...');
     this.connection.reconnect((success, error) => {
       if (success) {
         window.alertify.alert('Reconnected!');
         if (callback) callback(true);
-        this.view.hideConnectionLostIcon();
+        this.view.showConnectionConnected();
         delete this.connectionLostError;
       } else {
+        this.connectionLostError = error;
+        this.view.showConnectionLostIcon();
         window.alertify.alert('Connection error.<br>' + (error.message || error));
         if (callback) callback(false);
       }
+    });
+  }
+
+  checkConnectionIfStale () {
+    if (!this.connection || !this.connection.shouldCheckConnection()) {
+      return Promise.resolve(false);
+    }
+
+    this.view.showConnectionChecking();
+
+    return this.connection.pingIfStale().then(checked => {
+      if (this.connection.connectionState === 'connected') {
+        this.view.showConnectionConnected();
+        delete this.connectionLostError;
+      }
+      return checked;
+    }).catch(error => {
+      this.connectionLostError = error;
+      this.view.showConnectionLostIcon();
+      return false;
     });
   }
 
@@ -763,7 +792,10 @@ class DbScreen {
 
   async showConnectionLostDialog () {
     var dialog = electronRemote.dialog;
-    var message = this.connectionLostError.message.replace(/\n\s+/g, "\n");
+    var message = (this.connectionLostError && this.connectionLostError.message
+      ? this.connectionLostError.message
+      : 'Connection to the server was lost.'
+    ).replace(/\n\s+/g, "\n");
     var res = await dialog.showMessageBox({
       type: "error",
       message: "Server Connection Error",

@@ -159,21 +159,35 @@ $(document).ready(function() {
     focus: () => {
       document.body.classList.remove('unfocused');
       App.isFocused = true;
+      if (App.currentTab && App.currentTab.instance && App.currentTab.instance.checkConnectionIfStale) {
+        App.currentTab.instance.checkConnectionIfStale();
+      }
     },
     blur: () => {
       document.body.classList.add('unfocused');
       App.isFocused = false;
+    },
+    visibilityChange: () => {
+      if (document.visibilityState === 'visible') {
+        windowEvents.focus();
+      }
     }
   };
 
   var mainWindow = electronRemote.app.mainWindow;
   mainWindow.on('focus', windowEvents.focus);
   mainWindow.on('blur', windowEvents.blur);
+  window.addEventListener('focus', windowEvents.focus);
+  window.addEventListener('blur', windowEvents.blur);
+  document.addEventListener('visibilitychange', windowEvents.visibilityChange);
 
   // used when we reload app, usually for development
   window.addEventListener('beforeunload', () => {
     mainWindow.removeListener('focus', windowEvents.focus);
     mainWindow.removeListener('blur', windowEvents.blur);
+    window.removeEventListener('focus', windowEvents.focus);
+    window.removeEventListener('blur', windowEvents.blur);
+    document.removeEventListener('visibilitychange', windowEvents.visibilityChange);
   });
 
   if (mainWindow.isFocused()) {

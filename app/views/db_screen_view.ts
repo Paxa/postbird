@@ -524,14 +524,41 @@ class DbScreenView {
 
   showConnectionLostIcon () {
     var lostIcon = dom.a({
-      title: "Server is disconnected",
+      title: "Server is disconnected (click to reconnect)",
       onClick: () => this.handler.showConnectionLostDialog()
     });
-    this.content.find('span.connection-lost').empty().append(lostIcon);
+    this.content.find('span.connection-lost')
+      .removeClass('checking connected')
+      .removeAttr('title')
+      .empty()
+      .append(lostIcon);
+  }
+
+  showConnectionChecking (label: string = 'Checking...') {
+    this.content.find('span.connection-lost')
+      .removeClass('connected')
+      .addClass('checking')
+      .attr('title', label === 'Checking...' ? 'Checking connection' : label)
+      .text(label);
+  }
+
+  showConnectionConnected () {
+    this.content.find('span.connection-lost')
+      .removeClass('checking')
+      .addClass('connected')
+      .attr('title', 'Connected')
+      .text('Connected');
+  }
+
+  clearConnectionStatus () {
+    this.content.find('span.connection-lost')
+      .removeClass('checking connected')
+      .removeAttr('title')
+      .empty();
   }
 
   hideConnectionLostIcon () {
-    this.content.find('span.connection-lost').empty();
+    this.clearConnectionStatus();
   }
 }
 

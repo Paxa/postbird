@@ -16,6 +16,9 @@ const electroview = new Electrobun.Electroview({ rpc });
   query: async (sql: string, config: any, queryOptions?: any) => {
     return await electroview.rpc!.request.query({ sql, config, queryOptions });
   },
+  ping: async (config: any, timeoutMs?: number) => {
+    return await electroview.rpc!.request.ping({ config, timeoutMs });
+  },
   disconnect: async (config: any) => {
     return await electroview.rpc!.request.disconnect({ config });
   },

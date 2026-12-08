@@ -8,6 +8,13 @@ export type QueryResponse = {
   time?: number;
 };
 
+export type PingResponse = {
+  ok: boolean;
+  latencyMs: number;
+  error?: string;
+  code?: string;
+};
+
 export type WindowFrameState = {
   width: number;
   height: number;
@@ -51,6 +58,10 @@ export type PostbirdRPC = {
       query: {
         params: { sql: string; config?: any; queryOptions?: any };
         response: QueryResponse;
+      };
+      ping: {
+        params: { config?: any; timeoutMs?: number };
+        response: PingResponse;
       };
       disconnect: {
         params: { config?: any };

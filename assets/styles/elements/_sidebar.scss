@@ -53,6 +53,10 @@
       display: block;
       @include unselectable;
       margin-bottom: 1px;
+      padding-right: 64px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
       font-size: 0.9em;
 
       .read-only-indicator {
@@ -68,6 +72,19 @@
       position: absolute;
       right: 6px;
       top: 4px;
+
+      &.checking {
+        color: #666;
+        font-size: 10px;
+        line-height: 15px;
+      }
+
+      &.connected {
+        color: #2f7d32;
+        font-size: 10px;
+        line-height: 15px;
+      }
+
       a {
         display: inline-block;
         width: 15px;

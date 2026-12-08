@@ -203,4 +203,163 @@ describe('Connection', () => {
 
     assert.equal(Connection.instances.length, 0, "All instances should be closed and removed");
   });
+
+  describe("connection status & staleness ping", () => {
+    it("should track connectionState and lastSuccessfulQueryAt", async () => {
+      const conn = new Connection();
+      assert.equal(conn.connectionState, 'disconnected');
+      assert.equal(conn.shouldCheckConnection(), false);
+
+      await conn.connectToServer({
+        user: process.env.PG_USER || process.env.USER || 'pavel',
+        password: process.env.PG_PASSWORD || '',
+        host: 'localhost',
+        port: process.env.PG_PORT || '5432',
+        database: 'postbird_test'
+      });
+
+      assert.equal(conn.connectionState, 'connected');
+      assert(conn.lastSuccessfulQueryAt > 0, "lastSuccessfulQueryAt should be set after connect");
+      assert.equal(conn.shouldCheckConnection(30000), false, "Fresh connection should not need ping");
+
+      // Simulate staleness
+      conn.lastSuccessfulQueryAt = Date.now() - 35000;
+      assert.equal(conn.shouldCheckConnection(30000), true, "Stale connection should need ping");
+
+      const checked = await conn.pingIfStale(30000, 3000);
+      assert.equal(checked, true, "pingIfStale should execute ping when stale");
+      assert.equal(conn.connectionState, 'connected');
+      assert.equal(conn.shouldCheckConnection(30000), false, "Connection should be fresh after ping");
+
+      // Subsequent pingIfStale while fresh should short-circuit
+      const checkedAgain = await conn.pingIfStale(30000, 3000);
+      assert.equal(checkedAgain, false);
+
+      await conn.close();
+      assert.equal(conn.connectionState, 'disconnected');
+    });
+
+    it("should classify Bun SQL, network, and PostgreSQL connection errors", async () => {
+      const conn = new Connection();
+      try {
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "ECONNREFUSED" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "ECONNRESET" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "ETIMEDOUT" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "ERR_POSTGRES_CONNECTION_CLOSED" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "57P01" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "08006" })), true);
+        assert.equal(conn.isConnectionError(new Error("Connection closed unexpectedly")), true);
+        assert.equal(conn.isConnectionError(new Error("Connection ping timed out after 3000ms")), true);
+        assert.equal(conn.isConnectionError(new Error("syntax error at or near \"FROM\"")), false);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("relation does not exist"), { code: "42P01" })), false);
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it("should mark disconnected on ping failure and recover via onConnected on subsequent success", async () => {
+      const conn = new Connection();
+      try {
+        let restoredCalls = 0;
+        conn.onConnected = () => { restoredCalls++; };
+
+        let failNext = true;
+        conn.connection = {
+          query: (_sql: any, cb: any) => {
+            if (failNext) {
+              cb(Object.assign(new Error("Connection closed"), { code: "ECONNRESET" }));
+            } else {
+              cb(null, { rows: [{ '?column?': 1 }], rowCount: 1, command: 'SELECT', fields: [] });
+            }
+          },
+          end: async () => {},
+        } as any;
+        conn.connectionState = 'connected';
+        conn.lastSuccessfulQueryAt = Date.now() - 60000;
+
+        try {
+          await conn.pingIfStale(30000, 1000);
+          assert.fail("Expected pingIfStale to reject");
+        } catch (err: any) {
+          assert.equal(err.code, 'ECONNRESET');
+        }
+        assert.equal(conn.connectionState, 'disconnected');
+        assert(conn.connectionLostError, "connectionLostError should be recorded");
+
+        // Next query succeeds -> automatically restores connected state and invokes onConnected
+        failNext = false;
+        const res = await conn.query("SELECT 1");
+        assert.equal(res.rows.length, 1);
+        assert.equal(conn.connectionState, 'connected');
+        assert.equal(restoredCalls, 1);
+        assert.equal(conn.connectionLostError, undefined);
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it("should deduplicate concurrent pingIfStale calls", async () => {
+      const conn = new Connection();
+      try {
+        let queryCount = 0;
+        let finishQuery: (() => void) | null = null;
+        conn.connection = {
+          query: (_sql: any, cb: any) => {
+            queryCount++;
+            finishQuery = () => cb(null, { rows: [{ '?column?': 1 }], rowCount: 1, command: 'SELECT', fields: [] });
+          },
+          end: async () => {},
+        } as any;
+        conn.connectionState = 'connected';
+        conn.lastSuccessfulQueryAt = Date.now() - 60000;
+
+        const p1 = conn.pingIfStale(30000, 2000);
+        const p2 = conn.pingIfStale(30000, 2000);
+        assert.equal(p1, p2, "Concurrent calls should share the same promise");
+        assert.equal(queryCount, 1, "Only one ping query should be issued");
+        assert.equal(conn.connectionState, 'checking');
+
+        finishQuery!();
+        const [r1, r2] = await Promise.all([p1, p2]);
+        assert.equal(r1, true);
+        assert.equal(r2, true);
+        assert.equal(conn.connectionState, 'connected');
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it("should ignore stale ping result when connection is closed or replaced mid-ping", async () => {
+      const conn = new Connection();
+      try {
+        let failStalePing: (() => void) | null = null;
+        conn.connection = {
+          query: (_sql: any, cb: any) => {
+            failStalePing = () => cb(Object.assign(new Error("Connection closed"), { code: "ECONNRESET" }));
+          },
+          end: async () => {},
+        } as any;
+        conn.connectionState = 'connected';
+        conn.lastSuccessfulQueryAt = Date.now() - 60000;
+
+        const stalePing = conn.pingIfStale(30000, 2000);
+        assert.equal(conn.connectionState, 'checking');
+
+        // Simulate reconnect/replacement before stale ping settles
+        conn.connectionGeneration++;
+        conn.connection = { query: () => {}, end: async () => {} } as any;
+        conn.markConnected();
+        assert.equal(conn.connectionState, 'connected');
+
+        // Stale ping now fails — must NOT clobber the new connected state
+        failStalePing!();
+        const result = await stalePing;
+        assert.equal(result, false);
+        assert.equal(conn.connectionState, 'connected');
+        assert.equal(conn.connectionLostError, undefined);
+      } finally {
+        await conn.close();
+      }
+    });
+  });
 });

@@ -136,6 +136,16 @@ body.dark-mode {
           color: #a1a1aa;
         }
 
+        span.connection-lost {
+          &.checking {
+            color: #9ca3af;
+          }
+
+          &.connected {
+            color: #4ade80;
+          }
+        }
+
         select {
           background-color: #1c1c1f;
           color: #f2f2f5;

@@ -1,5 +1,5 @@
 import { Pool } from "../../lib/sql_client";
-import type { QueryResponse } from "./types";
+import type { PingResponse, QueryResponse } from "./types";
 
 const pools = new Map<string, Pool>();
 
@@ -100,6 +100,44 @@ export async function executeQuery(sql: string, config?: any, queryOptions?: any
       }
     }
     throw wrapped;
+  }
+}
+
+export async function pingPool(config?: any, timeoutMs: number = 3000): Promise<PingResponse> {
+  const effectiveTimeout = Math.max(200, Math.min(Number(timeoutMs) || 3000, 30000));
+  const pool = getPool(config);
+  const start = performance.now();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  try {
+    const queryPromise = pool.query("SELECT 1");
+    // Suppress unhandled rejection if timeout wins the race
+    queryPromise.catch(() => {});
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        const err: any = new Error(`Connection ping timed out after ${effectiveTimeout}ms`);
+        err.code = "ETIMEDOUT";
+        reject(err);
+      }, effectiveTimeout);
+    });
+
+    await Promise.race([queryPromise, timeoutPromise]);
+    return {
+      ok: true,
+      latencyMs: Math.round((performance.now() - start) * 10) / 10,
+    };
+  } catch (err: any) {
+    return {
+      ok: false,
+      latencyMs: Math.round((performance.now() - start) * 10) / 10,
+      error: err?.message || String(err),
+      ...(err?.code ? { code: String(err.code) } : {}),
+    };
+  } finally {
+    if (timer !== null) {
+      clearTimeout(timer);
+    }
   }
 }
 

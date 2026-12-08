@@ -1854,6 +1854,76 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
       }
     });
   });
+
+  describe('Connection ping via __postbirdRpc.ping', () => {
+    it('should use __postbirdRpc.ping with timeoutMs when available', async () => {
+      let receivedConfig: any = null;
+      let receivedTimeout: any = null;
+      (window as any).__postbirdRpc = {
+        ping: async (config: any, timeoutMs: number) => {
+          receivedConfig = config;
+          receivedTimeout = timeoutMs;
+          return { ok: true, latencyMs: 4.2 };
+        },
+      };
+
+      const conn = new Connection();
+      try {
+        conn.connection = { config: { host: 'localhost', port: 5432, database: 'postbird_test' }, end: async () => {} } as any;
+        conn.connectionState = 'connected';
+        conn.lastSuccessfulQueryAt = Date.now() - 45000;
+
+        const checked = await conn.pingIfStale(30000, 2500);
+        assert.strictEqual(checked, true);
+        assert.deepStrictEqual(receivedConfig, { host: 'localhost', port: 5432, database: 'postbird_test' });
+        assert.strictEqual(receivedTimeout, 2500);
+        assert.strictEqual(conn.connectionState, 'connected');
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it('should reject and mark disconnected when __postbirdRpc.ping returns ok: false', async () => {
+      (window as any).__postbirdRpc = {
+        ping: async () => ({ ok: false, latencyMs: 3001, error: 'Connection ping timed out after 3000ms', code: 'ETIMEDOUT' }),
+      };
+
+      const conn = new Connection();
+      try {
+        conn.connection = { config: { host: '10.0.0.1', port: 5432, database: 'prod' }, end: async () => {} } as any;
+        conn.connectionState = 'connected';
+        conn.lastSuccessfulQueryAt = Date.now() - 45000;
+
+        let caught: any = null;
+        try {
+          await conn.pingIfStale(30000, 3000);
+        } catch (err) {
+          caught = err;
+        }
+
+        assert(caught !== null, 'pingIfStale should reject on ok: false');
+        assert.strictEqual(caught.code, 'ETIMEDOUT');
+        assert.strictEqual(conn.connectionState, 'disconnected');
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it('should test host pingPool directly against postbird_test', async () => {
+      const { pingPool, disconnectPool } = await import('../electrobun/host/db_pool');
+      const cfg = {
+        user: process.env.PG_USER || process.env.USER || 'pavel',
+        password: process.env.PG_PASSWORD || '',
+        host: 'localhost',
+        port: Number(process.env.PG_PORT) || 5432,
+        database: 'postbird_test',
+      };
+      const res = await pingPool(cfg, 3000);
+      assert.strictEqual(res.ok, true, `Expected pingPool to succeed, got: ${res.error}`);
+      assert(typeof res.latencyMs === 'number' && res.latencyMs >= 0);
+      await disconnectPool(cfg);
+    });
+  });
 });
 
 export {};

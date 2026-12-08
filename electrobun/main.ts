@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 import os from "os";
 import type { PostbirdRPC } from "./host/types";
-import { executeQuery, disconnectPool, closeAllPools } from "./host/db_pool";
+import { executeQuery, pingPool, disconnectPool, closeAllPools } from "./host/db_pool";
 import { createSshTunnel, closeSshTunnel, closeAllTunnels } from "./host/ssh_tunnel";
 import { writeDevErrorLog } from "./host/dev_logger";
 import { writeAiLog } from "./host/ai_logger";
@@ -59,6 +59,10 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
     requests: {
       query: async ({ sql, config, queryOptions }) => {
         return executeQuery(sql, config, queryOptions);
+      },
+
+      ping: async ({ config, timeoutMs }) => {
+        return pingPool(config, timeoutMs);
       },
 
       disconnect: async ({ config }) => {

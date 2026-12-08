@@ -211,6 +211,10 @@ global.App = {
     this.tabs[idx].tabHandler.addClass('active');
     this.tabs[idx].content.show();
     this.emit('tab.changed', idx);
+
+    if (this.tabs[idx].instance && this.tabs[idx].instance.checkConnectionIfStale && this.isFocused) {
+      this.tabs[idx].instance.checkConnectionIfStale();
+    }
   },
 
   activeTabObj: function () {

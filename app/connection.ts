@@ -68,8 +68,14 @@ class Connection {
     startQuery: string
     isCockroach: boolean
     onDisconnect?: Function
+    onConnected?: Function
     sshConnection?: typeof SshConnect
     reconnectDialogVisible?: boolean
+    connectionState: 'disconnected' | 'connecting' | 'connected' | 'checking'
+    lastSuccessfulQueryAt: number
+    connectionLostError?: Error
+    connectionCheckPromise: Promise<boolean> | null
+    connectionGeneration: number
 
     static PG: any
     public static instances: Connection[]
@@ -86,6 +92,10 @@ class Connection {
     this.connection = null;
     Connection.instances.push(this);
     this.notificationCallbacks = [];
+    this.connectionState = 'disconnected';
+    this.lastSuccessfulQueryAt = 0;
+    this.connectionCheckPromise = null;
+    this.connectionGeneration = 0;
   }
 
   static get defaultDatabaseName() {
@@ -137,6 +147,9 @@ class Connection {
     }
 
     this.options = options;
+    this.connectionGeneration++;
+    this.connectionState = 'connecting';
+    this.connectionCheckPromise = null;
 
     if (options.ssh_host && !this.sshConnection) {
       this.sshConnection = new SshConnect();
@@ -169,6 +182,7 @@ class Connection {
         });
       }).catch(error => {
         console.error(error);
+        this.markDisconnected(error);
         if (error) {
           error.sshStatus = "Error";
           error.dbStatus = "Not attempted";
@@ -224,18 +238,22 @@ class Connection {
         this.query(fullQuery, (res, error) => {
           if (error) {
             var formattedError = new Error(`Start query: ${fullQuery}\n\nError: ${error.message}${error.hint ? "\n----\n" + error.hint : ''}`);
+            this.markDisconnected(formattedError);
             callback && callback(false, formattedError);
             Promise.reject(error);
           } else {
+            this.markConnected();
             callback && callback(true);
             Promise.resolve(true);
           }
         });
       } else {
+        this.markConnected();
         callback && callback(true);
         Promise.resolve(true);
       }
     }).catch(error => {
+      this.markDisconnected(error);
       callback && callback(false, error);
       App.log("connect.error", this, JSON.parse(JSON.stringify(options)), error);
     });
@@ -261,11 +279,13 @@ class Connection {
   }
 
   onConnectionLost(error) {
+    this.markDisconnected(error);
+
     if (this.onDisconnect) {
       this.onDisconnect(error);
     } else {
       var dialog = electronRemote.dialog;
-      var message = error.message.replace(/\n\s+/g, "\n") + "\nTo re-open connection, use File -> Reconnect";
+      var message = (error && error.message ? error.message : String(error)).replace(/\n\s+/g, "\n") + "\nTo re-open connection, use File -> Reconnect";
       dialog.showErrorBox("Server Connection Error", message);
     }
   }
@@ -317,6 +337,7 @@ class Connection {
           }
           reject(error);
         } else {
+          this.markConnected();
           historyRecord.state = 'success';
           App.log("sql.success", historyRecord);
           result.time = historyRecord.time;
@@ -610,6 +631,9 @@ class Connection {
   }
 
   async close(callback  ?: Function ) {
+    this.connectionGeneration++;
+    this.markDisconnected();
+
     if (this.connection) {
       await this.connection.end()
     }
@@ -651,34 +675,157 @@ class Connection {
     });
   }
 
+  markConnected () {
+    const wasDisconnected = this.connectionState === 'disconnected';
+    this.connectionState = 'connected';
+    this.lastSuccessfulQueryAt = Date.now();
+    delete this.connectionLostError;
+    if (wasDisconnected && this.onConnected) {
+      this.onConnected();
+    }
+  }
+
+  markDisconnected (error?: Error) {
+    this.connectionState = 'disconnected';
+    if (error) {
+      this.connectionLostError = error;
+    }
+    this.connectionCheckPromise = null;
+  }
+
+  isConnectionError(error: any): boolean {
+    if (!error) return false;
+
+    const code = String(error.code || '');
+    if (
+      code === 'ECONNREFUSED' ||
+      code === 'ECONNRESET' ||
+      code === 'ETIMEDOUT' ||
+      code === 'EPIPE' ||
+      code === 'EHOSTUNREACH' ||
+      code === 'ENETUNREACH' ||
+      code === 'ERR_POSTGRES_CONNECTION_CLOSED' ||
+      code === 'ERR_POSTGRES_CONNECTION_TIMEOUT' ||
+      code === '57P01' || // admin_shutdown
+      code === '57P02' || // crash_shutdown
+      code === '57P03' || // cannot_connect_now
+      code.startsWith('08') // PostgreSQL Class 08 — Connection Exception
+    ) {
+      return true;
+    }
+
+    const msg = String(error.message || '');
+    if (!msg) return false;
+
+    return (
+      msg.includes("server closed the connection unexpectedly") ||
+      msg.includes("Unable to set non-blocking to true") ||
+      msg.includes("Client has encountered a connection error and is not queryable") ||
+      msg.includes("Connection terminated") ||
+      msg.includes("Connection closed") ||
+      msg.includes("Connection refused") ||
+      msg.includes("Connection timed out") ||
+      msg.includes("Connection ping timed out") ||
+      msg.includes("Failed to connect") ||
+      msg.includes("socket hang up") ||
+      msg.includes("ECONNRESET") ||
+      msg.includes("ECONNREFUSED") ||
+      msg.includes("broken pipe")
+    );
+  }
+
+  shouldCheckConnection(staleMs: number = 30000): boolean {
+    return Boolean(
+      this.connection &&
+      this.connectionState !== 'disconnected' &&
+      this.connectionState !== 'connecting' &&
+      (
+        this.connectionState === 'checking' ||
+        !this.lastSuccessfulQueryAt ||
+        Date.now() - this.lastSuccessfulQueryAt >= staleMs
+      )
+    );
+  }
+
+  pingIfStale(staleMs: number = 30000, timeoutMs: number = 3000): Promise<boolean> {
+    if (!this.connection || this.connectionState === 'disconnected') {
+      return Promise.reject(this.connectionLostError || new Error('Connection is disconnected'));
+    }
+
+    if (this.connectionState === 'checking' && this.connectionCheckPromise) {
+      return this.connectionCheckPromise;
+    }
+
+    if (!this.shouldCheckConnection(staleMs)) {
+      return Promise.resolve(false);
+    }
+
+    this.connectionState = 'checking';
+    const pingGeneration = this.connectionGeneration;
+    const pingConn = this.connection;
+    const isCurrentPing = () => this.connectionGeneration === pingGeneration && this.connection === pingConn;
+
+    const runPing = async (): Promise<boolean> => {
+      try {
+        if (typeof window !== 'undefined' && (window as any).__postbirdRpc && typeof (window as any).__postbirdRpc.ping === 'function') {
+          const res = await (window as any).__postbirdRpc.ping((pingConn as any).config, timeoutMs);
+          if (!isCurrentPing()) return false;
+          if (res && res.ok) {
+            this.markConnected();
+            this.connectionCheckPromise = null;
+            return true;
+          }
+          const err: any = new Error((res && res.error) || 'Connection ping failed');
+          if (res && res.code) err.code = res.code;
+          throw err;
+        }
+
+        // Direct SQL client fallback (e.g., Bun unit tests)
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        try {
+          const queryPromise = new Promise<void>((resolve, reject) => {
+            pingConn.query('SELECT 1', (error) => {
+              if (error) reject(error);
+              else resolve();
+            });
+          });
+          queryPromise.catch(() => {});
+
+          const timeoutPromise = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              const err: any = new Error(`Connection ping timed out after ${timeoutMs}ms`);
+              err.code = 'ETIMEDOUT';
+              reject(err);
+            }, timeoutMs);
+          });
+
+          await Promise.race([queryPromise, timeoutPromise]);
+          if (!isCurrentPing()) return false;
+          this.markConnected();
+          this.connectionCheckPromise = null;
+          return true;
+        } finally {
+          if (timer !== null) clearTimeout(timer);
+        }
+      } catch (error: any) {
+        if (!isCurrentPing()) return false;
+        this.markDisconnected(error);
+        throw error;
+      }
+    };
+
+    this.connectionCheckPromise = runPing();
+    return this.connectionCheckPromise;
+  }
+
   onNotification(callback : Function ) {
     this.notificationCallbacks.push(callback);
   }
 
   onConnectionError(error : Error ) {
-    if (
-      error.message.includes("server closed the connection unexpectedly") ||
-      error.message.includes("Unable to set non-blocking to true") ||
-      error.message.includes("Client has encountered a connection error and is not queryable") ||
-      error.message.includes("Connection terminated")
-    ) {
-      if (this.reconnectDialogVisible) {
-        return;
-      }
-      this.reconnectDialogVisible = true;
-
+    if (this.isConnectionError(error)) {
       console.error(error);
-
-      window.alertify.confirm("Seems like disconnected, reconnect?<br><small>" + error.message + "</small>", (is_yes) => {
-        this.reconnectDialogVisible = false;
-        if (is_yes) {
-          var tab = global.App.tabs.filter((tab) => {
-            return tab.instance && tab.instance.connection == this;
-          })[0];
-
-          if (tab && tab.instance) tab.instance.reconnect();
-        }
-      });
+      this.onConnectionLost(error);
     }
   }
 
