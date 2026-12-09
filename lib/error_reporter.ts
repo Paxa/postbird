@@ -54,9 +54,15 @@ function isExpectedExternalError(exception: any): boolean {
   if (!exception) return false;
   if (exception.name === 'AbortError') return true;
 
-  // PostgreSQL query/server errors carry a 5-char SQLSTATE code or severity.
+  // PostgreSQL query/server errors carry a 5-char SQLSTATE code/errno, ERR_POSTGRES_* code, PostgresError name, or severity.
   if (typeof exception === 'object') {
-    if (typeof exception.code === 'string' && /^[0-9A-Z]{5}$/.test(exception.code)) {
+    if (exception.name === 'PostgresError') {
+      return true;
+    }
+    if (typeof exception.code === 'string' && (/^[0-9A-Z]{5}$/.test(exception.code) || exception.code.startsWith('ERR_POSTGRES_'))) {
+      return true;
+    }
+    if (typeof exception.errno === 'string' && /^[0-9A-Z]{5}$/.test(exception.errno)) {
       return true;
     }
     if (typeof exception.severity === 'string' && exception.severity.length > 0) {

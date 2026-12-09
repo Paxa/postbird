@@ -335,7 +335,11 @@ class Connection {
           if (!customTimeoutError) {
             this.onConnectionError(error);
           }
-          reject(error);
+          if (callback) {
+            resolve(result);
+          } else {
+            reject(error);
+          }
         } else {
           this.markConnected();
           historyRecord.state = 'success';
@@ -697,6 +701,7 @@ class Connection {
     if (!error) return false;
 
     const code = String(error.code || '');
+    const errno = String(error.errno || '');
     if (
       code === 'ECONNREFUSED' ||
       code === 'ECONNRESET' ||
@@ -709,7 +714,11 @@ class Connection {
       code === '57P01' || // admin_shutdown
       code === '57P02' || // crash_shutdown
       code === '57P03' || // cannot_connect_now
-      code.startsWith('08') // PostgreSQL Class 08 — Connection Exception
+      code.startsWith('08') || // PostgreSQL Class 08 — Connection Exception
+      errno === '57P01' ||
+      errno === '57P02' ||
+      errno === '57P03' ||
+      errno.startsWith('08')
     ) {
       return true;
     }

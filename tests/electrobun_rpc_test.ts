@@ -1923,6 +1923,47 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
       assert(typeof res.latencyMs === 'number' && res.latencyMs >= 0);
       await disconnectPool(cfg);
     });
+
+    it('should preserve structured PostgreSQL error metadata from executeQuery through pg shim (#181)', async () => {
+      const { executeQuery, disconnectPool } = await import('../electrobun/host/db_pool');
+      const pgShim = require('../electrobun/shims/pg');
+      const cfg = {
+        user: process.env.PG_USER || process.env.USER || 'pavel',
+        password: process.env.PG_PASSWORD || '',
+        host: 'localhost',
+        port: Number(process.env.PG_PORT) || 5432,
+        database: 'postbird_test',
+      };
+
+      try {
+        // 1. Host executeQuery returns structured error payload instead of throwing across RPC
+        const rpcRes = await executeQuery('SELECT nonexistent_col_181 FROM pg_class', cfg);
+        assert(rpcRes.error, 'executeQuery should return a structured error payload');
+        assert(rpcRes.error.message.includes('nonexistent_col_181'));
+        assert.strictEqual(rpcRes.error.errno, '42703');
+        assert.strictEqual(rpcRes.error.severity, 'ERROR');
+        assert.strictEqual(rpcRes.error.position, '8');
+
+        // 2. Webview pg shim rehydrates all metadata fields onto the thrown Error
+        (window as any).__postbirdRpc = {
+          query: async () => rpcRes,
+        };
+        const client = new pgShim.Client(cfg);
+        let caught: any = null;
+        try {
+          await client.query('SELECT nonexistent_col_181 FROM pg_class');
+        } catch (err) {
+          caught = err;
+        }
+        assert(caught instanceof Error, 'pg shim should throw an Error instance');
+        assert(caught.message.includes('nonexistent_col_181'));
+        assert.strictEqual(caught.errno, '42703');
+        assert.strictEqual(caught.severity, 'ERROR');
+        assert.strictEqual(caught.position, '8');
+      } finally {
+        await disconnectPool(cfg);
+      }
+    });
   });
 });
 

@@ -1,11 +1,27 @@
 import type { RPCSchema } from "electrobun/main";
 
+export type QueryErrorPayload = {
+  message: string;
+  name?: string;
+  code?: string;
+  errno?: string;
+  severity?: string;
+  detail?: string;
+  hint?: string;
+  position?: string;
+  schema?: string;
+  table?: string;
+  column?: string;
+  constraint?: string;
+};
+
 export type QueryResponse = {
   command: string;
   rowCount: number;
   rows: any[];
   fields: any[];
   time?: number;
+  error?: QueryErrorPayload;
 };
 
 export type PingResponse = {

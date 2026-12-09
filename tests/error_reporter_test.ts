@@ -30,6 +30,12 @@ describe("errorReporter", () => {
     pgErr.severity = "ERROR";
     expect(errorReporter.shouldPrompt(pgErr, true)).toBe(false);
 
+    const bunPgErr: any = new Error('column "countryid" does not exist');
+    bunPgErr.name = "PostgresError";
+    bunPgErr.code = "ERR_POSTGRES_SERVER_ERROR";
+    bunPgErr.errno = "42703";
+    expect(errorReporter.shouldPrompt(bunPgErr, true)).toBe(false);
+
     expect(errorReporter.shouldPrompt(new Error("Connection terminated unexpectedly"), true)).toBe(false);
     expect(errorReporter.shouldPrompt(new Error("connect ECONNREFUSED 127.0.0.1:5432"), true)).toBe(false);
 

@@ -62,6 +62,15 @@ function executeShimQuery(config, options, valuesOrCallback, callback, label) {
   const promise = (async () => {
     if (window.__postbirdRpc && window.__postbirdRpc.query) {
       const res = await window.__postbirdRpc.query(sql, config, queryOptions);
+      if (res && res.error) {
+        const err = new Error(res.error.message || String(res.error));
+        for (const prop of ['name', 'code', 'errno', 'severity', 'detail', 'hint', 'position', 'schema', 'table', 'column', 'constraint']) {
+          if (res.error[prop] !== undefined) {
+            err[prop] = res.error[prop];
+          }
+        }
+        throw err;
+      }
       if (res && res.rows) {
         rehydrateBuffers(res.rows);
       }

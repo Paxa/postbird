@@ -1,5 +1,5 @@
 import { Pool } from "../../lib/sql_client";
-import type { PingResponse, QueryResponse } from "./types";
+import type { PingResponse, QueryErrorPayload, QueryResponse } from "./types";
 
 const pools = new Map<string, Pool>();
 
@@ -92,14 +92,22 @@ export async function executeQuery(sql: string, config?: any, queryOptions?: any
       time,
     };
   } catch (err: any) {
-    console.error(`[Bun SQL Error]: ${sql}\n`, err.message);
-    const wrapped: any = new Error(err.message || String(err));
-    for (const prop of ["code", "detail", "hint", "position", "severity", "schema", "table", "column", "constraint"]) {
-      if (err && err[prop] !== undefined) {
-        wrapped[prop] = err[prop];
+    console.error(`[Bun SQL Error]: ${sql}\n`, err?.message || String(err));
+    const errorPayload: QueryErrorPayload = {
+      message: err?.message || String(err),
+    };
+    for (const prop of ["name", "code", "errno", "severity", "detail", "hint", "position", "schema", "table", "column", "constraint"] as const) {
+      if (err && err[prop] !== undefined && err[prop] !== null) {
+        errorPayload[prop] = String(err[prop]);
       }
     }
-    throw wrapped;
+    return {
+      command: "",
+      rowCount: 0,
+      rows: [],
+      fields: [],
+      error: errorPayload,
+    };
   }
 }
 

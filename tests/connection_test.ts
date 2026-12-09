@@ -248,6 +248,9 @@ describe('Connection', () => {
         assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "ERR_POSTGRES_CONNECTION_CLOSED" })), true);
         assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "57P01" })), true);
         assert.equal(conn.isConnectionError(Object.assign(new Error("fail"), { code: "08006" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("terminating connection"), { code: "ERR_POSTGRES_SERVER_ERROR", errno: "57P01" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error("connection failure"), { code: "ERR_POSTGRES_SERVER_ERROR", errno: "08006" })), true);
+        assert.equal(conn.isConnectionError(Object.assign(new Error('column "countryid" does not exist'), { code: "ERR_POSTGRES_SERVER_ERROR", errno: "42703" })), false);
         assert.equal(conn.isConnectionError(new Error("Connection closed unexpectedly")), true);
         assert.equal(conn.isConnectionError(new Error("Connection ping timed out after 3000ms")), true);
         assert.equal(conn.isConnectionError(new Error("syntax error at or near \"FROM\"")), false);
@@ -357,6 +360,23 @@ describe('Connection', () => {
         assert.equal(result, false);
         assert.equal(conn.connectionState, 'connected');
         assert.equal(conn.connectionLostError, undefined);
+      } finally {
+        await conn.close();
+      }
+    });
+
+    it("should not reject returned promise when queryWithOptions fails with a callback (#181)", async () => {
+      const conn = await testConnection();
+      try {
+        let cbError: any = null;
+        const promise = conn.queryWithOptions("SELECT nonexistent_col_cb_181 FROM pg_class", {}, (_res: any, err: any) => {
+          cbError = err;
+        });
+
+        // Awaiting the returned promise must resolve (not reject) because the callback handles the error
+        await promise;
+        assert(cbError !== null, "Callback should receive the SQL error");
+        assert(cbError.message.includes("nonexistent_col_cb_181"), `Unexpected error: ${cbError.message}`);
       } finally {
         await conn.close();
       }
