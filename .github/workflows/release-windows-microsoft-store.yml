@@ -1,0 +1,176 @@
+# Microsoft Store lane for Postbird (Windows, MSIX).
+#
+# Separate from release-postbird-direct.yml so a Store failure never blocks the
+# GitHub release. The direct lane ships a signed setup .exe; this one repacks the
+# same Electrobun build as an unsigned MSIX (the Store signs it) and sends it to
+# Partner Center as a draft.
+#
+# The first submission is made by hand in Partner Center: the update API needs an
+# existing published product.
+#
+# Repository settings:
+#   Secrets (environment microsoft-store): AZURE_AD_TENANT_ID,
+#     AZURE_AD_APPLICATION_CLIENT_ID, AZURE_AD_APPLICATION_SECRET, SELLER_ID
+#   Variables: MSSTORE_PRODUCT_ID (12-character Store ID), MSSTORE_IDENTITY_NAME,
+#     MSSTORE_PUBLISHER ("CN=..."), MSSTORE_PUBLISHER_DISPLAY_NAME
+#   (the last three are on Partner Center > Product identity; not secret)
+name: "Release Postbird Windows Microsoft Store"
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      commit_submission:
+        description: "Send the submission to certification instead of leaving it as a draft in Partner Center"
+        type: boolean
+        default: false
+      rollout_percentage:
+        description: "Gradual rollout percentage (0-100). Leave empty for a full rollout."
+        type: string
+        default: ""
+      publish:
+        description: "Upload to Partner Center. Turn off to only build and smoke-test the MSIX."
+        type: boolean
+        default: true
+
+# A release event has no inputs, so it always leaves a draft. Committing starts
+# certification and cannot be taken back, so it takes a deliberate manual run.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  build-msix:
+    name: Build MSIX (windows-x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+      MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+      MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Fails in seconds on a manifest schema error or an unset identity,
+      # instead of after the build.
+      - name: Validate the MSIX manifest
+        shell: pwsh
+        run: ./scripts/build_msix_windows.ps1 -ValidateOnly
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      # The agent sidecar needs a current stable Rust (agent/Cargo.toml rust-version).
+      - name: Update Rust
+        run: rustup update stable --no-self-update && rustup default stable
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - name: Build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # Downloads can flake, so retry once.
+          foreach ($attempt in 1..2) {
+            bun run dist
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($attempt -eq 2) { throw "bun run dist failed after 2 attempts" }
+            Start-Sleep -Seconds 15
+          }
+      - name: Pack the MSIX and smoke-test it
+        shell: pwsh
+        env:
+          SMOKE_TEST: "1"
+        run: ./scripts/build_msix_windows.ps1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: msix
+          path: build/msix/Postbird-*-x64.msix
+          if-no-files-found: error
+          retention-days: 7
+
+  # Separate from the build so a failed upload (expired client secret, Partner
+  # Center hiccup) is fixed with "Re-run failed jobs" instead of another build.
+  publish-store:
+    name: Upload to Partner Center
+    needs: build-msix
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    environment: microsoft-store
+    # Two uploads racing on one pending submission would clobber each other.
+    concurrency:
+      group: microsoft-store-submission
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: msix
+          path: msix
+      - name: Install Microsoft Store Developer CLI
+        uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
+      # Secrets go through env, never into the script text.
+      - name: Configure msstore
+        shell: pwsh
+        env:
+          AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: |
+          $missing = @(
+            "AZURE_AD_TENANT_ID", "SELLER_ID", "AZURE_AD_APPLICATION_CLIENT_ID",
+            "AZURE_AD_APPLICATION_SECRET", "MSSTORE_PRODUCT_ID"
+          ) | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
+          if ($missing) {
+            throw "Missing Microsoft Store settings: $($missing -join ', '). The first four are secrets, MSSTORE_PRODUCT_ID is a repository variable."
+          }
+          msstore reconfigure `
+            --tenantId $env:AZURE_AD_TENANT_ID `
+            --sellerId $env:SELLER_ID `
+            --clientId $env:AZURE_AD_APPLICATION_CLIENT_ID `
+            --clientSecret $env:AZURE_AD_APPLICATION_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed with exit code $LASTEXITCODE" }
+      # Informational: publish replaces any pending draft, so this shows what is
+      # about to be replaced. A product with no pending submission may report an
+      # error here, which must not fail the run.
+      - name: Log current submission state
+        shell: pwsh
+        env:
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+        run: |
+          msstore submission status $env:MSSTORE_PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { Write-Host "submission status exited with $LASTEXITCODE; continuing" }
+          exit 0
+      # Draft by default (--noCommit). No `submission poll`: certification takes
+      # hours to days, far longer than a runner should wait.
+      - name: Publish to Partner Center
+        shell: pwsh
+        env:
+          MSSTORE_PRODUCT_ID: ${{ vars.MSSTORE_PRODUCT_ID }}
+          COMMIT_SUBMISSION: ${{ inputs.commit_submission }}
+          ROLLOUT_PERCENTAGE: ${{ inputs.rollout_percentage }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msix = @(Get-ChildItem msix -Filter *.msix)
+          if ($msix.Count -ne 1) { throw "Expected exactly one .msix in msix/, found $($msix.Count)." }
+          $publishArgs = @($msix[0].FullName, "-id", $env:MSSTORE_PRODUCT_ID)
+          if ($env:COMMIT_SUBMISSION -ne "true") { $publishArgs += "--noCommit" }
+          if ($env:ROLLOUT_PERCENTAGE) {
+            $pct = 0
+            if (-not [int]::TryParse($env:ROLLOUT_PERCENTAGE, [ref]$pct) -or $pct -lt 0 -or $pct -gt 100) {
+              throw "rollout_percentage must be an integer from 0 to 100, got '$env:ROLLOUT_PERCENTAGE'."
+            }
+            $publishArgs += @("-prp", "$pct")
+          }
+          msstore publish @publishArgs
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed with exit code $LASTEXITCODE" }
+          $mode = if ($env:COMMIT_SUBMISSION -eq "true") { "committed to certification" } else { "draft (not submitted)" }
+          @(
+            "### Microsoft Store upload",
+            "",
+            "- Mode: $mode",
+            "- Package: $($msix[0].Name)",
+            "- Product ID: $env:MSSTORE_PRODUCT_ID",
+            "- [Partner Center](https://partner.microsoft.com/dashboard/products/$env:MSSTORE_PRODUCT_ID/overview)"
+          ) | Add-Content $env:GITHUB_STEP_SUMMARY
