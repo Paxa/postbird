@@ -43,20 +43,30 @@ export const types = {
   },
 };
 
+function isTemplate1Url(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    return decodeURIComponent(parsed.pathname.replace(/^\//, "")) === "template1";
+  } catch {
+    return /\/template1(?:$|\?)/.test(urlStr);
+  }
+}
+
 function normalizeConfig(config: any): any {
   if (typeof config === "string") {
     let url = config;
     if ((config.includes("read_only=true") || config.includes("readonly=true")) && !config.includes("default_transaction_read_only")) {
       url += (url.includes("?") ? "&" : "?") + "options=-c%20default_transaction_read_only%3Don";
     }
-    return { url };
+    return { url, max: isTemplate1Url(url) ? 1 : 3 };
   }
   if (!config) {
-    return { host: "localhost", port: 5432, database: "postgres" };
+    return { host: "localhost", port: 5432, database: "postgres", max: 3 };
   }
 
+  const database = config.database || "postgres";
   const opts: any = {
-    database: config.database || "postgres",
+    database,
     username: config.user || config.username || "postgres",
     password: config.password !== undefined ? config.password : "",
     prepare: false,
@@ -75,8 +85,12 @@ function normalizeConfig(config: any): any {
   if (config.ssl !== undefined) {
     opts.ssl = config.ssl;
   }
-  if (config.max !== undefined) {
+  if (database === "template1") {
+    opts.max = 1;
+  } else if (config.max !== undefined) {
     opts.max = Number(config.max);
+  } else {
+    opts.max = 3;
   }
   if (config.idleTimeoutMillis) {
     opts.idleTimeout = Math.ceil(config.idleTimeoutMillis / 1000);

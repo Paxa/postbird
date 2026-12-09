@@ -900,12 +900,14 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
       assert.strictEqual(keyB, 'buy_monitor@127.0.0.1:57002/buy_monitor_production?ssl=false&read_only=false');
 
       // Create pool A
-      getPool(configA);
+      const poolA = getPool(configA);
       assert(getActivePoolKeys().includes(keyA), 'Pool A should be active in pools map');
+      assert.strictEqual(poolA.config.max, 1, 'template1 pool should be capped at max: 1');
 
       // Create pool B (simulating switchDb)
-      getPool(configB);
+      const poolB = getPool(configB);
       assert(getActivePoolKeys().includes(keyB), 'Pool B should be active in pools map');
+      assert.strictEqual(poolB.config.max, 3, 'default pool should use max: 3');
 
       // Disconnect pool A (old database)
       await disconnectPool(configA);

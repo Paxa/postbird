@@ -356,7 +356,24 @@ class DbScreen {
   }
 
   async createDatabase (data) {
-    await this.connection.switchDb(Connection.defaultDatabaseName);
+    const sourceTemplate = data.template || Connection.defaultDatabaseName;
+    const currentDb = this.connection.options?.database || this.database;
+    if (currentDb === sourceTemplate) {
+      const targetDb = sourceTemplate === 'postgres' ? Connection.defaultDatabaseName : 'postgres';
+      const firstSwitch = await new Promise<{ ok: boolean; err?: Error }>((resolve) => {
+        this.connection.switchDb(targetDb, (success, err) => resolve({ ok: Boolean(success), err }));
+      });
+      if (!firstSwitch.ok) {
+        if (targetDb === Connection.defaultDatabaseName) {
+          throw firstSwitch.err || new Error('Failed to switch to ' + targetDb);
+        }
+        await new Promise<void>((resolve, reject) => {
+          this.connection.switchDb(Connection.defaultDatabaseName, (success, err) => {
+            success ? resolve() : reject(err || new Error('Failed to reconnect to ' + Connection.defaultDatabaseName));
+          });
+        });
+      }
+    }
     var res = await this.connection.server.createDatabase(data.dbname, data.template, data.encoding);
     await this.fetchDbList();
     this.view.databaseSelect.val(data.dbname).change();

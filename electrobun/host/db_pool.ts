@@ -32,21 +32,22 @@ export function getPool(config: any): Pool {
   let poolConfig = config;
 
   if (typeof config === "string") {
-    poolConfig = { connectionString: config };
+    poolConfig = config;
   } else if (config && typeof config === "object") {
+    const database = config.database || "postgres";
     poolConfig = {
       host: config.host || "localhost",
       port: Number(config.port) || 5432,
       user: config.user || config.username || "postgres",
       password: config.password !== undefined ? config.password : "",
-      database: config.database || "postgres",
+      database,
       ssl: config.ssl || false,
       idleTimeoutMillis: 600000,
-      max: config.max || 5,
+      max: database === "template1" ? 1 : (config.max || 3),
       read_only: Boolean(config.read_only || config.readOnly),
     };
   } else {
-    poolConfig = { host: "localhost", port: 5432, database: "postgres" };
+    poolConfig = { host: "localhost", port: 5432, database: "postgres", max: 3 };
   }
 
   if (!pools.has(key)) {

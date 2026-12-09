@@ -139,9 +139,12 @@ class Connection {
 
     logger.info('Connecting to', this.connectString);
 
+    let closePrevPromise: Promise<any> = Promise.resolve();
     if (this.connection) {
       if (!this.connection.ended) {
-        this.connection.end();
+        closePrevPromise = Promise.resolve(this.connection.end()).catch((e) => {
+          console.warn('Error closing previous connection:', e);
+        });
       }
       delete this.connection; // = null;
     }
@@ -153,7 +156,7 @@ class Connection {
 
     if (options.ssh_host && !this.sshConnection) {
       this.sshConnection = new SshConnect();
-      return this.sshConnection.connectTo(options).then(tunnel => {
+      return closePrevPromise.then(() => this.sshConnection.connectTo(options)).then(tunnel => {
         console.log('ssh tunnel', tunnel);
         var isLocal = !this.options.host || this.options.host === 'localhost' || this.options.host === '127.0.0.1';
         this.options.tab_name = this.options.tab_name || (isLocal ? options.ssh_host : this.options.host);
@@ -193,11 +196,13 @@ class Connection {
       });
     } else {
       this.connection = this._initConnection(this.connectString);
-      return this._startConnection(options, (success, error) => {
-        if (!success && error) {
-          error.dbStatus = "Error";
-        }
-        callback && callback(success, error);
+      return closePrevPromise.then(() => {
+        return this._startConnection(options, (success, error) => {
+          if (!success && error) {
+            error.dbStatus = "Error";
+          }
+          callback && callback(success, error);
+        });
       });
     }
   }
@@ -266,7 +271,7 @@ class Connection {
     var clientConfig: any = Connection.parseConnectionString(connectString);
 
     clientConfig.idleTimeoutMillis = 600000;
-    clientConfig.max = clientConfig.max || 5;
+    clientConfig.max = clientConfig.database === 'template1' ? 1 : (clientConfig.max || 3);
 
     // if (clientConfig.ssl == 'require') {
     //
