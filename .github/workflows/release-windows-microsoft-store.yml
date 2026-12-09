@@ -80,6 +80,21 @@ jobs:
         env:
           SMOKE_TEST: "1"
         run: ./scripts/build_msix_windows.ps1
+      # Store screenshots from the app we just built, so the listing shows Windows, not macOS.
+      # Not fatal: a failed capture must not block the MSIX.
+      - name: Capture Store screenshots
+        id: screenshots
+        continue-on-error: true
+        shell: pwsh
+        timeout-minutes: 12
+        run: ./scripts/msstore/capture_screenshots_windows.ps1 -AppDir build\msix\staging -OutDir build\screenshots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: build/screenshots
+          if-no-files-found: warn
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: msix
