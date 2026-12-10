@@ -508,5 +508,10 @@ if (process.env.POSTBIRD_TEST_UI === "true") {
 }
 
 if (process.env.POSTBIRD_SCREENSHOT_TOUR === "true") {
-  import("../scripts/appstore/screenshot_tour").then(({ startScreenshotTour }) => startScreenshotTour(mainWindow));
+  import("../scripts/appstore/screenshot_tour")
+    .then(({ startScreenshotTour }) => {
+      console.log("[screenshot] tour module loaded");
+      startScreenshotTour(mainWindow);
+    })
+    .catch((err) => console.error("[screenshot] tour module failed to load:", err));
 }

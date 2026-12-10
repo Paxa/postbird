@@ -1,0 +1,7 @@
+gui
+dba
+rdbms
+schema
+data grid
+relational
+admin tool

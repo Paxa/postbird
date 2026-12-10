@@ -1,0 +1,26 @@
+Postbird is a PostgreSQL client for people who spend their day in a database. It opens quickly, stays light on memory, and keeps the things you reach for most one click away: tables, structure, a SQL editor and live monitoring.
+
+Connect to a local or remote server, pick a database, and work.
+
+Browse and edit
+Open any table to see its rows, filter them, and edit values in place. Foreign keys are links, so you can follow a customer to their orders without writing a join. JSON and JSONB values open in a readable viewer.
+
+Write and run SQL
+The Query tab has a SQL editor with syntax highlighting, query history, and numbered tabs. Drop a .sql file onto the window to open it. Export a result as CSV.
+
+Understand the structure
+See columns, types, keys, indexes and the generated DDL for each table. The Info tab shows how large a table is and how it is being used.
+
+Watch the server
+Monitoring shows active and slow queries, lock conflicts and index health. Run EXPLAIN on a query from the same screen. On PostgreSQL 19 you can repack a table online from the sidebar.
+
+Back up and restore
+Postbird ships with its own pg_dump and psql, so dumps and imports work without installing anything else.
+
+An AI assistant, only if you want it
+Press Ctrl+K in the Query tab to ask for a query, an explanation, or a faster version. It stays off until you choose a provider: a local model such as Ollama, or a cloud service you configure. Postbird sends table and column names, never your rows, unless you turn that on.
+
+Private by default
+No account, no analytics, no crash reporting. Postbird connects only to the servers you give it. The source is open under the MIT license.
+
+Open postgresql:// and postgres:// links straight from a browser or another app. Light and dark appearance follow Windows.

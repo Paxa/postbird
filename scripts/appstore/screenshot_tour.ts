@@ -1,5 +1,8 @@
 export function buildWebviewTourScript(opts: { demoDb?: string; user?: string } = {}): string {
   const demoDb = JSON.stringify(opts.demoDb || process.env.POSTBIRD_DEMO_DB || "postbird_demo");
+  // Optional: also report each marker to http://127.0.0.1:<port>/, for runners where the
+  // webview's console output does not reach the host's stdout (Windows CI).
+  const port = JSON.stringify(process.env.POSTBIRD_SCREENSHOT_PORT || "");
   const user = JSON.stringify(opts.user || process.env.POSTBIRD_DEMO_USER || process.env.USER || "postgres");
 
   return `(() => {
@@ -7,10 +10,15 @@ export function buildWebviewTourScript(opts: { demoDb?: string; user?: string } 
     if (window.__screenshotTourRunning) return;
     window.__screenshotTourRunning = true;
 
+    const reportPort = ${port};
     const emit = (event, slug) => {
       if (event === "ready") console.log("[screenshot] ready " + slug);
       else if (event === "log") console.log("[screenshot] log " + slug);
       else console.log("[screenshot] " + event);
+      if (reportPort) {
+        const msg = slug ? event + " " + slug : event;
+        try { fetch("http://127.0.0.1:" + reportPort + "/" + encodeURIComponent(msg), { mode: "no-cors" }).catch(() => {}); } catch {}
+      }
     };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const waitFor = async (predicate, timeoutMs = 10000, label = "condition") => {
