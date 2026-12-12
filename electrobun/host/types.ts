@@ -61,6 +61,29 @@ export type UpdateCheckResponse = {
   error?: string;
 };
 
+export type UpdateStatusPayload = {
+  status: string;
+  message: string;
+  progress?: number;
+  bytesDownloaded?: number;
+  totalBytes?: number;
+  errorMessage?: string;
+};
+
+export type UpdateDownloadResponse = {
+  success: boolean;
+  updateReady: boolean;
+  fallbackUrl?: string;
+  error?: string;
+};
+
+export type UpdateApplyResponse = {
+  success: boolean;
+  applied: boolean;
+  fallbackUrl?: string;
+  error?: string;
+};
+
 export type UpdateInstallResponse = {
   success: boolean;
   applied: boolean;
@@ -185,6 +208,14 @@ export type PostbirdRPC = {
         params: Record<string, never>;
         response: UpdateCheckResponse;
       };
+      downloadUpdate: {
+        params: Record<string, never>;
+        response: UpdateDownloadResponse;
+      };
+      applyUpdate: {
+        params: Record<string, never>;
+        response: UpdateApplyResponse;
+      };
       installUpdate: {
         params: Record<string, never>;
         response: UpdateInstallResponse;
@@ -202,6 +233,8 @@ export type PostbirdRPC = {
   }>;
   webview: RPCSchema<{
     requests: Record<string, never>;
-    messages: Record<string, never>;
+    messages: {
+      updateStatus: UpdateStatusPayload;
+    };
   }>;
 };

@@ -1,6 +1,12 @@
 import semver from "../../lib/semver";
 import pkg from "../../package.json";
-import type { UpdateCheckResponse, UpdateInstallResponse } from "./types";
+import type {
+  UpdateApplyResponse,
+  UpdateCheckResponse,
+  UpdateDownloadResponse,
+  UpdateInstallResponse,
+  UpdateStatusPayload,
+} from "./types";
 
 export const RELEASES_API_URL = "https://api.github.com/repos/Paxa/postbird/releases";
 export const RELEASES_PAGE_URL = "https://github.com/Paxa/postbird/releases";
@@ -33,6 +39,7 @@ export interface ElectrobunUpdaterLike {
     updateReady: boolean;
     error: string;
   };
+  onStatusChange?: (callback: ((entry: any) => void) | null) => void;
 }
 
 export interface UpdaterDependencies {
@@ -40,6 +47,31 @@ export interface UpdaterDependencies {
   fetchFn?: typeof fetch;
   currentVersion?: string;
   onBeforeApply?: () => Promise<void> | void;
+  onStatus?: (payload: UpdateStatusPayload) => void;
+  mockUpdate?: boolean | "error";
+}
+
+export function isMockUpdateEnabled(deps: UpdaterDependencies = {}): boolean | "error" {
+  if (deps.mockUpdate !== undefined) return deps.mockUpdate;
+  const raw = (process.env.POSTBIRD_MOCK_UPDATE || "").trim().toLowerCase();
+  if (raw === "error") return "error";
+  return raw === "1" || raw === "true";
+}
+
+export function formatUpdateStatusEntry(entry: any): UpdateStatusPayload {
+  const details = entry?.details || {};
+  return {
+    status: String(entry?.status || "idle"),
+    message: String(entry?.message || ""),
+    progress: typeof details.progress === "number" ? details.progress : undefined,
+    bytesDownloaded: typeof details.bytesDownloaded === "number" ? details.bytesDownloaded : undefined,
+    totalBytes: typeof details.totalBytes === "number" ? details.totalBytes : undefined,
+    errorMessage: typeof details.errorMessage === "string" ? details.errorMessage : undefined,
+  };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function fetchLatestGithubRelease(fetchFn: typeof fetch = fetch): Promise<{
@@ -82,6 +114,18 @@ export async function checkForUpdates(deps: UpdaterDependencies = {}): Promise<U
       if (localInfo?.baseUrl) localBaseUrl = localInfo.baseUrl;
       if (localInfo?.identifier) localIdentifier = localInfo.identifier;
     } catch {}
+  }
+
+  if (isMockUpdateEnabled(deps)) {
+    return {
+      currentVersion: localVersion,
+      latestVersion: "9.9.9-mock",
+      publishedAt: new Date().toISOString(),
+      updateAvailable: true,
+      updateReady: false,
+      canAutoUpdate: true,
+      releasesPage: RELEASES_PAGE_URL,
+    };
   }
 
   if (isStoreManaged(localIdentifier)) {
@@ -154,20 +198,70 @@ export async function checkForUpdates(deps: UpdaterDependencies = {}): Promise<U
   };
 }
 
-export async function installUpdate(deps: UpdaterDependencies = {}): Promise<UpdateInstallResponse> {
-  const { updater, onBeforeApply } = deps;
+export async function downloadUpdate(deps: UpdaterDependencies = {}): Promise<UpdateDownloadResponse> {
+  const { updater, onStatus } = deps;
+  const mockMode = isMockUpdateEnabled(deps);
+  if (mockMode) {
+    const totalBytes = 48 * 1024 * 1024;
+    const steps: Array<{ delay: number; payload: UpdateStatusPayload }> = [
+      { delay: 250, payload: { status: "download-starting", message: "Starting update download..." } },
+      { delay: 300, payload: { status: "downloading-full-bundle", message: "Downloading update package..." } },
+      { delay: 450, payload: { status: "download-progress", message: "Downloading update...", progress: 12, bytesDownloaded: Math.round(totalBytes * 0.12), totalBytes } },
+      { delay: 500, payload: { status: "download-progress", message: "Downloading update...", progress: 28, bytesDownloaded: Math.round(totalBytes * 0.28), totalBytes } },
+      { delay: 500, payload: { status: "download-progress", message: "Downloading update...", progress: 47, bytesDownloaded: Math.round(totalBytes * 0.47), totalBytes } },
+    ];
+
+    if (mockMode === "error") {
+      for (const step of steps.slice(0, 4)) {
+        await sleep(step.delay);
+        onStatus?.(step.payload);
+      }
+      await sleep(350);
+      onStatus?.({
+        status: "error",
+        message: "Mock download failed",
+        errorMessage: "Simulated network error during update download",
+      });
+      return {
+        success: false,
+        updateReady: false,
+        fallbackUrl: RELEASES_PAGE_URL,
+        error: "Simulated network error during update download",
+      };
+    }
+
+    steps.push(
+      { delay: 550, payload: { status: "download-progress", message: "Downloading update...", progress: 68, bytesDownloaded: Math.round(totalBytes * 0.68), totalBytes } },
+      { delay: 550, payload: { status: "download-progress", message: "Downloading update...", progress: 86, bytesDownloaded: Math.round(totalBytes * 0.86), totalBytes } },
+      { delay: 450, payload: { status: "download-progress", message: "Downloading update...", progress: 99, bytesDownloaded: Math.round(totalBytes * 0.99), totalBytes } },
+      { delay: 650, payload: { status: "decompressing", message: "Extracting update package..." } },
+      { delay: 350, payload: { status: "download-complete", message: "Update ready to install", progress: 100, bytesDownloaded: totalBytes, totalBytes } },
+    );
+
+    for (const step of steps) {
+      await sleep(step.delay);
+      onStatus?.(step.payload);
+    }
+
+    return {
+      success: true,
+      updateReady: true,
+    };
+  }
+
   if (updater && typeof updater.getLocalInfo === "function") {
     try {
       const info = await updater.getLocalInfo();
       if (isStoreManaged(info?.identifier)) {
-        return { success: false, applied: false, error: "Updates are managed by the App Store" };
+        return { success: false, updateReady: false, error: "Updates are managed by the App Store" };
       }
     } catch {}
   }
-  if (!updater || typeof updater.downloadUpdate !== "function" || typeof updater.applyUpdate !== "function") {
+
+  if (!updater || typeof updater.downloadUpdate !== "function") {
     return {
       success: false,
-      applied: false,
+      updateReady: false,
       fallbackUrl: RELEASES_PAGE_URL,
       error: "Native auto-updater is not available in this build",
     };
@@ -179,12 +273,61 @@ export async function installUpdate(deps: UpdaterDependencies = {}): Promise<Upd
     if (stateAfterDownload.error || !stateAfterDownload.updateReady) {
       return {
         success: false,
-        applied: false,
+        updateReady: false,
         fallbackUrl: RELEASES_PAGE_URL,
         error: stateAfterDownload.error || "Update bundle could not be prepared",
       };
     }
 
+    return {
+      success: true,
+      updateReady: true,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      updateReady: false,
+      fallbackUrl: RELEASES_PAGE_URL,
+      error: err?.message || String(err),
+    };
+  }
+}
+
+export async function applyUpdate(deps: UpdaterDependencies = {}): Promise<UpdateApplyResponse> {
+  const { updater, onBeforeApply, onStatus } = deps;
+  if (isMockUpdateEnabled(deps)) {
+    onStatus?.({ status: "applying", message: "Applying update..." });
+    await sleep(450);
+    onStatus?.({ status: "replacing-app", message: "Replacing application bundle..." });
+    await sleep(450);
+    onStatus?.({ status: "launching-new-version", message: "Restarting Postbird (mock)..." });
+    await sleep(350);
+    onStatus?.({ status: "complete", message: "Mock update complete" });
+    return {
+      success: true,
+      applied: true,
+    };
+  }
+
+  if (updater && typeof updater.getLocalInfo === "function") {
+    try {
+      const info = await updater.getLocalInfo();
+      if (isStoreManaged(info?.identifier)) {
+        return { success: false, applied: false, error: "Updates are managed by the App Store" };
+      }
+    } catch {}
+  }
+
+  if (!updater || typeof updater.applyUpdate !== "function") {
+    return {
+      success: false,
+      applied: false,
+      fallbackUrl: RELEASES_PAGE_URL,
+      error: "Native auto-updater is not available in this build",
+    };
+  }
+
+  try {
     if (onBeforeApply) {
       await onBeforeApply();
     }
@@ -212,4 +355,17 @@ export async function installUpdate(deps: UpdaterDependencies = {}): Promise<Upd
       error: err?.message || String(err),
     };
   }
+}
+
+export async function installUpdate(deps: UpdaterDependencies = {}): Promise<UpdateInstallResponse> {
+  const downloadRes = await downloadUpdate(deps);
+  if (!downloadRes.success || !downloadRes.updateReady) {
+    return {
+      success: false,
+      applied: false,
+      fallbackUrl: downloadRes.fallbackUrl,
+      error: downloadRes.error,
+    };
+  }
+  return applyUpdate(deps);
 }

@@ -1249,6 +1249,173 @@ describe('Electrobun RPC, Shims & Menu Actions', () => {
         (window as any).alertify = prevAlertify;
       }
     });
+
+    it('downloadUpdate and applyUpdate split host flow and formatUpdateStatusEntry work cleanly', async () => {
+      const {
+        downloadUpdate,
+        applyUpdate,
+        formatUpdateStatusEntry,
+        checkForUpdates,
+      } = require('../electrobun/host/updater');
+
+      const formatted = formatUpdateStatusEntry({
+        status: 'download-progress',
+        message: 'Downloading...',
+        details: { progress: 42, bytesDownloaded: 4200, totalBytes: 10000 },
+      });
+      assert.deepStrictEqual(formatted, {
+        status: 'download-progress',
+        message: 'Downloading...',
+        progress: 42,
+        bytesDownloaded: 4200,
+        totalBytes: 10000,
+        errorMessage: undefined,
+      });
+
+      const steps: string[] = [];
+      const mockUpdater = {
+        getLocalInfo: async () => ({
+          version: '0.9.3',
+          hash: 'abc',
+          baseUrl: 'https://example.com',
+          channel: 'stable',
+          name: 'Postbird',
+          identifier: 'org.paxa.postbird',
+        }),
+        checkForUpdate: async () => ({ version: '0.9.4', hash: 'def', updateAvailable: true, updateReady: false, error: '' }),
+        downloadUpdate: async () => { steps.push('download'); },
+        applyUpdate: async () => { steps.push('apply'); },
+        updateInfo: () => ({ version: '0.9.4', hash: 'def', updateAvailable: true, updateReady: true, error: '' }),
+      };
+
+      const dlRes = await downloadUpdate({ updater: mockUpdater });
+      assert.strictEqual(dlRes.success, true);
+      assert.strictEqual(dlRes.updateReady, true);
+      assert.deepStrictEqual(steps, ['download']);
+
+      const applyRes = await applyUpdate({
+        updater: mockUpdater,
+        onBeforeApply: async () => { steps.push('beforeApply'); },
+      });
+      assert.strictEqual(applyRes.success, true);
+      assert.strictEqual(applyRes.applied, true);
+      assert.deepStrictEqual(steps, ['download', 'beforeApply', 'apply']);
+
+      const mockCheck = await checkForUpdates({ currentVersion: '0.9.3', mockUpdate: true });
+      assert.strictEqual(mockCheck.updateAvailable, true);
+      assert.strictEqual(mockCheck.canAutoUpdate, true);
+      assert.strictEqual(mockCheck.latestVersion, '9.9.9-mock');
+    });
+
+    it('UpdatesController shows progress modal, supports Run in Background, re-opens on Check for Updates, and holds ready state when hidden', async () => {
+      const UpdatesController = require('../app/controllers/updates_controller');
+      UpdatesController.resetState();
+
+      let checkCalls = 0;
+      let applyCalls = 0;
+      let statusCb: ((payload: any) => void) | null = null;
+      let resolveDownload!: (res: any) => void;
+
+      (window as any).__postbirdRpc = {
+        checkForUpdates: async () => {
+          checkCalls++;
+          return {
+            currentVersion: '0.9.3',
+            latestVersion: '0.9.4',
+            publishedAt: '2026-12-12T12:00:00Z',
+            updateAvailable: true,
+            updateReady: false,
+            canAutoUpdate: true,
+            releasesPage: 'https://github.com/Paxa/postbird/releases',
+          };
+        },
+        downloadUpdate: () => new Promise((resolve) => { resolveDownload = resolve; }),
+        applyUpdate: async () => {
+          applyCalls++;
+          return { success: true, applied: true };
+        },
+        onUpdateStatus: (cb: (payload: any) => void) => {
+          statusCb = cb;
+          return () => { statusCb = null; };
+        },
+      };
+
+      const prevAlertify = (window as any).alertify;
+      let confirmPromise: Promise<any> | null = null;
+      (window as any).alertify = {
+        labels: { ok: 'OK', cancel: 'Cancel' },
+        confirm: (_msg: string, cb: (ans: boolean) => any) => {
+          confirmPromise = Promise.resolve(cb(true));
+        },
+        alert: () => {},
+      };
+
+      try {
+        const controller = new UpdatesController();
+        await controller.checkUpdates({ showLoading: false, showAlreadyLatest: true });
+        assert.strictEqual(checkCalls, 1);
+
+        // Modal should be visible in downloading phase
+        const modal = document.querySelector('[data-update-progress-modal="true"]') as HTMLElement;
+        assert.ok(modal, 'update progress modal should be rendered');
+        assert.strictEqual(modal.getAttribute('data-phase'), 'downloading');
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'false');
+
+        // Emit progress event and verify Run in Background button node is preserved across ticks
+        assert.ok(statusCb, 'should subscribe to updateStatus');
+        const bgBtnBefore = modal.querySelector('[data-action="background"]') as HTMLButtonElement;
+        assert.ok(bgBtnBefore, 'Run in Background button should exist');
+        statusCb!({
+          status: 'download-progress',
+          message: 'Downloading update...',
+          progress: 55,
+          bytesDownloaded: 26 * 1024 * 1024,
+          totalBytes: 48 * 1024 * 1024,
+        });
+        const fill = modal.querySelector('[data-role="fill"]') as HTMLElement;
+        const meta = modal.querySelector('[data-role="meta"]') as HTMLElement;
+        assert.strictEqual(fill.style.width, '55%');
+        assert.ok(meta.textContent?.includes('55%'));
+
+        // Click "Run in Background" (same DOM element, not recreated)
+        const bgBtn = modal.querySelector('[data-action="background"]') as HTMLButtonElement;
+        assert.strictEqual(bgBtn, bgBtnBefore, 'button element should not be recreated on progress tick');
+        bgBtn.click();
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'true');
+        assert.strictEqual(modal.style.display, 'none');
+
+        // Clicking Check for Updates while downloading brings back the modal without calling RPC checkForUpdates again
+        const controller2 = new UpdatesController();
+        await controller2.checkUpdates({ showLoading: true, showAlreadyLatest: true });
+        assert.strictEqual(checkCalls, 1, 'should not start a second update check');
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'false');
+        assert.strictEqual(modal.style.display, 'block');
+
+        // Hide again before download finishes -> should re-appear in ready state instead of auto-restarting
+        (modal.querySelector('[data-action="background"]') as HTMLButtonElement).click();
+        resolveDownload({ success: true, updateReady: true });
+        await confirmPromise;
+
+        assert.strictEqual(applyCalls, 0, 'should not auto-apply while hidden in background');
+        assert.strictEqual(modal.getAttribute('data-phase'), 'ready');
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'false', 'modal should re-appear when background download completes');
+        assert.strictEqual(modal.style.display, 'block');
+
+        // Clicking "Later" hides it, and Check for Updates brings it back
+        (modal.querySelector('[data-action="later"]') as HTMLButtonElement).click();
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'true');
+        await new UpdatesController().checkUpdates({ showLoading: true, showAlreadyLatest: true });
+        assert.strictEqual(modal.getAttribute('data-hidden'), 'false');
+        const applyBtn = modal.querySelector('[data-action="apply"]') as HTMLButtonElement;
+        assert.ok(applyBtn, 'Restart & Install button should exist in ready state');
+        applyBtn.click();
+        await new Promise((r) => setTimeout(r, 10));
+        assert.strictEqual(applyCalls, 1, 'clicking Restart & Install should call applyUpdate');
+      } finally {
+        UpdatesController.resetState();
+        (window as any).alertify = prevAlertify;
+      }
+    });
   });
 
   describe('Mac App Store Entitlements, Mach-O Patchers & Screenshot Tour', () => {

@@ -2,7 +2,7 @@ import Electrobun, { ApplicationMenu, BrowserView, BrowserWindow, ContextMenu, U
 import fs from "fs";
 import path from "path";
 import os from "os";
-import type { PostbirdRPC } from "./host/types";
+import type { PostbirdRPC, UpdateStatusPayload } from "./host/types";
 import { executeQuery, pingPool, disconnectPool, closeAllPools } from "./host/db_pool";
 import { createSshTunnel, closeSshTunnel, closeAllTunnels } from "./host/ssh_tunnel";
 import { writeDevErrorLog } from "./host/dev_logger";
@@ -16,7 +16,14 @@ import {
 } from "./host/storage";
 import { spawnProcess, killProcess } from "./host/process_runner";
 import { setupApplicationMenu } from "./host/menu";
-import { checkForUpdates, installUpdate, isStoreManaged } from "./host/updater";
+import {
+  applyUpdate,
+  checkForUpdates,
+  downloadUpdate,
+  formatUpdateStatusEntry,
+  installUpdate,
+  isStoreManaged,
+} from "./host/updater";
 import { createOpenUrlManager, extractPostgresUrlsFromArgv } from "./host/open_url";
 
 let mainWindow: BrowserWindow;
@@ -357,9 +364,29 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
         return checkForUpdates({ updater: Updater });
       },
 
+      downloadUpdate: async () => {
+        return downloadUpdate({
+          updater: Updater,
+          onStatus: forwardUpdateStatus,
+        });
+      },
+
+      applyUpdate: async () => {
+        return applyUpdate({
+          updater: Updater,
+          onStatus: forwardUpdateStatus,
+          onBeforeApply: async () => {
+            saveWindowState(mainWindow);
+            await closeAllPools();
+            await closeAllTunnels();
+          },
+        });
+      },
+
       installUpdate: async () => {
         return installUpdate({
           updater: Updater,
+          onStatus: forwardUpdateStatus,
           onBeforeApply: async () => {
             saveWindowState(mainWindow);
             await closeAllPools();
@@ -371,6 +398,24 @@ const postbirdRPC = BrowserView.defineRPC<PostbirdRPC>({
     messages: {},
   },
 });
+
+function forwardUpdateStatus(payload: UpdateStatusPayload) {
+  try {
+    if (mainWindow && mainWindow.webview && mainWindow.webview.rpc?.send?.updateStatus) {
+      mainWindow.webview.rpc.send.updateStatus(payload);
+    } else if ((postbirdRPC as any)?.send?.updateStatus) {
+      (postbirdRPC as any).send.updateStatus(payload);
+    }
+  } catch (err) {
+    console.error("[Host Updater] Failed to forward update status to webview:", err);
+  }
+}
+
+if (Updater && typeof Updater.onStatusChange === "function") {
+  Updater.onStatusChange((entry: any) => {
+    forwardUpdateStatus(formatUpdateStatusEntry(entry));
+  });
+}
 
 async function handleGracefulQuit() {
   console.log("[Graceful Shutdown] Initiating graceful shutdown via Cmd+Q / Menu...");

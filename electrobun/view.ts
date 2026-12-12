@@ -1,12 +1,27 @@
 import Electrobun, { Electroview } from "electrobun/view";
 import { Buffer } from "buffer";
-import type { PostbirdRPC, ContextMenuItemConfig } from "./host/types";
+import type { PostbirdRPC, ContextMenuItemConfig, UpdateStatusPayload } from "./host/types";
 
 (window as any).Buffer = Buffer;
 
+const updateStatusListeners = new Set<(payload: UpdateStatusPayload) => void>();
+
 const rpc = Electroview.defineRPC<PostbirdRPC>({
   maxRequestTime: 300000, // 5 minutes
-  handlers: { requests: {}, messages: {} },
+  handlers: {
+    requests: {},
+    messages: {
+      updateStatus: (payload: UpdateStatusPayload) => {
+        updateStatusListeners.forEach((listener) => {
+          try {
+            listener(payload);
+          } catch (err) {
+            console.error("[View RPC] updateStatus listener error:", err);
+          }
+        });
+      },
+    },
+  },
 });
 
 const electroview = new Electrobun.Electroview({ rpc });
@@ -97,8 +112,20 @@ const electroview = new Electrobun.Electroview({ rpc });
   checkForUpdates: async () => {
     return await electroview.rpc!.request.checkForUpdates({});
   },
+  downloadUpdate: async () => {
+    return await electroview.rpc!.request.downloadUpdate({});
+  },
+  applyUpdate: async () => {
+    return await electroview.rpc!.request.applyUpdate({});
+  },
   installUpdate: async () => {
     return await electroview.rpc!.request.installUpdate({});
+  },
+  onUpdateStatus: (listener: (payload: UpdateStatusPayload) => void) => {
+    updateStatusListeners.add(listener);
+    return () => {
+      updateStatusListeners.delete(listener);
+    };
   },
   getSystemInfo: async () => {
     return await electroview.rpc!.request.getSystemInfo({});

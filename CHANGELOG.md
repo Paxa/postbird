@@ -1,3 +1,12 @@
+### Unreleased
+
+* Replaced the blocking auto-update loader with a non-blocking Update Progress modal featuring live download progress, a **Run in Background** option (which automatically re-opens when download completes or when clicking **Check for Updates**), and fixed `.app-loader` fixed-height clipping on multi-line messages (#185, thanks to [@jzwood](https://github.com/jzwood)).
+* Fixed creating databases failing with `source database "template1" is being accessed by other users`: stopped switching to `template1` unconditionally before `CREATE DATABASE`, awaited closing the previous pool on database switch, lowered default SQL pool `max` from 5 to 3, and capped `template1` pools at `max: 1` (#184).
+* Fixed PostgreSQL query errors losing `hint`, `detail`, `position`, and `code` metadata over Electrobun RPC and triggering the unexpected error dialog on callback-style queries (#181).
+* Added proactive connection health checks (`pingPool`) with a live connection status indicator in the sidebar.
+* Added automated Snap Store publishing and staged `libwebkit2gtk-4.1-0` / `libsoup-3.0-0` in the Linux Snap package.
+* Updated privacy policy wording to be cross-platform (#183).
+
 ### Version 0.9.3 (08-dec-2026)
 
 * Completed dark mode support across the main database workspace (sidebar, pane tabs, data grids, Content filter/footer bars, Structure, Info/DDL syntax highlighting, Query results, CodeMirror SQL editor, Help, Snippets, and unfocused window states) and refactored theme detection into a web-standard `lib/theme.ts` module (`prefers-color-scheme` + optional `localStorage` override, cross-tab sync, and zero-flash startup).
