@@ -1,0 +1,1 @@
+A fast, open-source PostgreSQL client. Browse tables, edit rows and run SQL with an optional AI assistant.

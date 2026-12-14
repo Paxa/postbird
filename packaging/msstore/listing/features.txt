@@ -1,0 +1,8 @@
+Browse, filter and edit table rows
+Follow foreign keys between tables
+SQL editor with highlighting, history and tabs
+JSON and JSONB viewer
+Live monitoring of queries, locks and indexes
+Dump, restore and import .sql files with bundled PostgreSQL tools
+Optional AI assistant with local or cloud models
+No account, no analytics, open source

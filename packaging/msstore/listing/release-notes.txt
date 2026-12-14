@@ -1,0 +1,5 @@
+Dark mode across the whole workspace, following Windows.
+Open .sql files from the Import dialog straight into the Query editor.
+Open postgresql:// and postgres:// links in Postbird.
+Bundled PostgreSQL tools updated to 19.0, with online table repack and repack progress in Monitoring.
+Fixes for scrolling in Structure, Info and Users, JSON null values, interval formatting and the delete-row prompt.

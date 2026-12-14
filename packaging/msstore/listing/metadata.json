@@ -1,0 +1,35 @@
+{
+  "name": "Postbird",
+  "short_description": "A fast, open-source PostgreSQL client. Browse tables, edit rows and run SQL with an optional AI assistant.",
+  "description": "Postbird is a PostgreSQL client for people who spend their day in a database. It opens quickly, stays light on memory, and keeps the things you reach for most one click away: tables, structure, a SQL editor and live monitoring.\n\nConnect to a local or remote server, pick a database, and work.\n\nBrowse and edit\nOpen any table to see its rows, filter them, and edit values in place. Foreign keys are links, so you can follow a customer to their orders without writing a join. JSON and JSONB values open in a readable viewer.\n\nWrite and run SQL\nThe Query tab has a SQL editor with syntax highlighting, query history, and numbered tabs. Drop a .sql file onto the window to open it. Export a result as CSV.\n\nUnderstand the structure\nSee columns, types, keys, indexes and the generated DDL for each table. The Info tab shows how large a table is and how it is being used.\n\nWatch the server\nMonitoring shows active and slow queries, lock conflicts and index health. Run EXPLAIN on a query from the same screen. On PostgreSQL 19 you can repack a table online from the sidebar.\n\nBack up and restore\nPostbird ships with its own pg_dump and psql, so dumps and imports work without installing anything else.\n\nAn AI assistant, only if you want it\nPress Ctrl+K in the Query tab to ask for a query, an explanation, or a faster version. It stays off until you choose a provider: a local model such as Ollama, or a cloud service you configure. Postbird sends table and column names, never your rows, unless you turn that on.\n\nPrivate by default\nNo account, no analytics, no crash reporting. Postbird connects only to the servers you give it. The source is open under the MIT license.\n\nOpen postgresql:// and postgres:// links straight from a browser or another app. Light and dark appearance follow Windows.",
+  "product_features": [
+    "Browse, filter and edit table rows",
+    "Follow foreign keys between tables",
+    "SQL editor with highlighting, history and tabs",
+    "JSON and JSONB viewer",
+    "Live monitoring of queries, locks and indexes",
+    "Dump, restore and import .sql files with bundled PostgreSQL tools",
+    "Optional AI assistant with local or cloud models",
+    "No account, no analytics, open source"
+  ],
+  "whats_new": "Dark mode across the whole workspace, following Windows.\nOpen .sql files from the Import dialog straight into the Query editor.\nOpen postgresql:// and postgres:// links in Postbird.\nBundled PostgreSQL tools updated to 19.0, with online table repack and repack progress in Monitoring.\nFixes for scrolling in Structure, Info and Users, JSON null values, interval formatting and the delete-row prompt.",
+  "search_terms": [
+    "gui",
+    "dba",
+    "rdbms",
+    "schema",
+    "data grid",
+    "relational",
+    "admin tool"
+  ],
+  "target_keywords": [
+    "postgresql",
+    "postgres",
+    "sql",
+    "database",
+    "client",
+    "gui",
+    "query",
+    "editor"
+  ]
+}
